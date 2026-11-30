@@ -26,6 +26,10 @@ Write-Host "==> Applying payment settings (Moyasar, bank transfer, cash on deliv
 & $Php artisan db:seed --class="Database\Seeders\HarbourEdgePaymentSeeder" --force
 if ($LASTEXITCODE -ne 0) { Fail "Payment settings failed. Send a screenshot of the messages above." }
 
+Write-Host "==> Applying Saudi delivery settings (regions, rates, pickup)" -ForegroundColor Cyan
+& $Php artisan db:seed --class="Database\Seeders\HarbourEdgeShippingSeeder" --force
+if ($LASTEXITCODE -ne 0) { Fail "Delivery settings failed. Send a screenshot of the messages above." }
+
 Write-Host "==> Clearing caches" -ForegroundColor Cyan
 & $Php artisan optimize:clear
 & $Php artisan responsecache:clear

@@ -2,6 +2,30 @@
 
 return [
     'harbouredge' => [
+        'shipping' => [
+            'delivery-description' => 'Delivery to :region in :days working days',
+            'only-saudi'           => 'We currently deliver within Saudi Arabia only.',
+            'choose-region'        => 'Please choose your region.',
+            'postcode'             => 'Enter the 5-digit postal code from your National Address (e.g. 35514).',
+            'phone'                => 'Enter a Saudi mobile number, e.g. 05XXXXXXXX.',
+            'use-location'         => 'Use my current location',
+            'locating'             => 'Finding your location…',
+            'located'              => 'Address filled from your location. Please check the street and building number.',
+            'locate-denied'        => 'Location access was not allowed. You can type your address instead.',
+            'locate-failed'        => 'We could not find your address from your location. Please type it instead.',
+            'outside-saudi'        => 'Your location appears to be outside Saudi Arabia. We currently deliver within Saudi Arabia only.',
+            'region'               => 'Region',
+            'select-region'        => 'Select your region',
+            'city-hint'            => 'Start typing your city',
+            'estimate-title'       => 'Delivery',
+            'estimate-to'          => 'Delivery to',
+            'estimate-line'        => ':price · :days working days',
+            'estimate-free'        => 'Free delivery · :days working days',
+            'estimate-free-from'   => 'Free delivery on orders over :amount',
+            'estimate-pickup'      => 'Or collect free from our Jubail warehouse',
+            'detect'               => 'Detect',
+            'saudi-only-note'      => 'We deliver across Saudi Arabia.',
+        ],
         'moyasar' => [
             'page-title'            => 'Secure payment',
             'heading'               => 'Complete your payment',

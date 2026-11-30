@@ -73,6 +73,8 @@ class HarbourEdgeSeeder extends Seeder
 
             $this->call(HarbourEdgePaymentSeeder::class);
 
+            $this->call(HarbourEdgeShippingSeeder::class);
+
             $this->setupCategories($catalog['categories']);
 
             $this->setupProducts($catalog['products'], $taxCategoryId);

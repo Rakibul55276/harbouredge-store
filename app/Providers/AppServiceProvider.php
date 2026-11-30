@@ -49,7 +49,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Event::listen('bagisto.shop.checkout.cart.summary.proceed_to_checkout.after', function ($viewRenderEventManager) {
-            $viewRenderEventManager->addTemplate('harbouredge.payment-icons', ['class' => 'mt-4 justify-center', 'width' => 44]);
+            $viewRenderEventManager->addTemplate('harbouredge.cart-extras');
         });
     }
 }

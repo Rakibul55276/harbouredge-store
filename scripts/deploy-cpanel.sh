@@ -88,10 +88,14 @@ fi
 
 if [ ! -f storage/installed ]; then
     echo "==> Installing the store"
-    ADMIN_PASSWORD=$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 16)
-    umask 077
-    printf 'Admin URL: https://shop.harboureg.com/admin\nEmail: admin@harboureg.com\nPassword: %s\n' "$ADMIN_PASSWORD" > storage/app/admin-login.txt
-    umask 022
+    if [ -f storage/app/admin-login.txt ]; then
+        ADMIN_PASSWORD=$(sed -n 's/^Password: //p' storage/app/admin-login.txt)
+    else
+        ADMIN_PASSWORD=$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 16)
+        umask 077
+        printf 'Admin URL: https://shop.harboureg.com/admin\nEmail: admin@harboureg.com\nPassword: %s\n' "$ADMIN_PASSWORD" > storage/app/admin-login.txt
+        umask 022
+    fi
     set -o pipefail
     $PHP -d memory_limit=-1 artisan harbouredge:install --no-interaction --admin-email=admin@harboureg.com --admin-password="$ADMIN_PASSWORD" \
         | grep -v 'Admin password' || { echo "ERROR: install failed"; exit 1; }

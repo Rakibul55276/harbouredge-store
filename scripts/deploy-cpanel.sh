@@ -27,7 +27,7 @@ if [ -f storage/app/deploy-pull ]; then
     git pull --ff-only origin main && rm -f storage/app/deploy-pull
 fi
 
-HEAD=$(git rev-parse --short HEAD)
+HEAD=$(git rev-parse --short HEAD 2>/dev/null || cat REVISION 2>/dev/null || echo release)
 [ -f "storage/app/deployed-$HEAD" ] && exit 0
 
 echo

@@ -117,7 +117,9 @@ class HarbourEdgeInstall extends Command
         $steps = [];
 
         if (! $this->b2bSeeded()) {
-            $steps[] = 'b2b-suite:install --no-interaction';
+            $steps[] = 'migrate --force';
+            $steps[] = 'db:seed --class="Webkul\\B2BSuite\\Database\\Seeders\\DatabaseSeeder" --force';
+            $steps[] = 'vendor:publish --provider="Webkul\\B2BSuite\\Providers\\B2BSuiteServiceProvider"';
         }
 
         $steps[] = 'db:seed --class="Database\\Seeders\\HarbourEdgeSeeder" --force';

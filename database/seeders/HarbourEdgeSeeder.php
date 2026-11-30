@@ -80,6 +80,8 @@ class HarbourEdgeSeeder extends Seeder
             $this->setupProducts($catalog['products'], $taxCategoryId);
 
             $this->setupHomepage();
+
+            $this->call(HarbourEdgeContentSeeder::class);
         } finally {
             Model::unguard();
         }

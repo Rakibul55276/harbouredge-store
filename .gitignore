@@ -39,6 +39,8 @@ generatedProductName.json
 /public/vendor
 /lang/vendor/*
 !/lang/vendor/shop/
+!/lang/vendor/b2b/
+!/lang/vendor/admin/
 skills-lock.json
 /storage/*.key
 /storage/dcc-data/

@@ -61,7 +61,7 @@ return [
     'components' => [
         'layouts' => [
             'footer' => [
-                'footer-text'          => '© :current_year HarbourEdge Company Limited. All rights reserved.',
+                'footer-text'          => '© :current_year HARBOUR EDGE Company · CR 7052965014 · VAT 314482276100003. All rights reserved.',
                 'newsletter-text'      => 'Get safety offers and new arrivals',
                 'subscribe-stay-touch' => 'Subscribe for PPE deals and product updates.',
             ],
@@ -69,7 +69,7 @@ return [
     ],
 
     'customers' => [
-        'login-form'      => ['footer' => '© :current_year HarbourEdge Company Limited. All rights reserved.'],
+        'login-form'      => ['show-password' => 'Show Password', 'footer' => '© :current_year HarbourEdge Company Limited. All rights reserved.'],
         'signup-form'     => ['footer' => '© :current_year HarbourEdge Company Limited. All rights reserved.'],
         'forgot-password' => ['footer' => '© :current_year HarbourEdge Company Limited. All rights reserved.'],
         'reset-password'  => ['footer' => '© :current_year HarbourEdge Company Limited. All rights reserved.'],

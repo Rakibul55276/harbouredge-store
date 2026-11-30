@@ -30,6 +30,10 @@ Write-Host "==> Applying Saudi delivery settings (regions, rates, pickup)" -Fore
 & $Php artisan db:seed --class="Database\Seeders\HarbourEdgeShippingSeeder" --force
 if ($LASTEXITCODE -ne 0) { Fail "Delivery settings failed. Send a screenshot of the messages above." }
 
+Write-Host "==> Applying company details, policy pages and branding" -ForegroundColor Cyan
+& $Php artisan db:seed --class="Database\Seeders\HarbourEdgeContentSeeder" --force
+if ($LASTEXITCODE -ne 0) { Fail "Company content failed. Send a screenshot of the messages above." }
+
 Write-Host "==> Clearing caches" -ForegroundColor Cyan
 & $Php artisan optimize:clear
 & $Php artisan responsecache:clear

@@ -198,7 +198,7 @@
                             v-for="country in countries"
                             :value="country.code"
                         >
-                            @{{ country.name }}
+                            @{{ country.code === 'SA' ? saudiName : country.name }}
                         </option>
                     </x-shop::form.control-group.control>
 
@@ -232,7 +232,7 @@
                                     v-for='(state, index) in states[selectedCountry]'
                                     :value="state.code"
                                 >
-                                    @{{ state.default_name }}
+                                    @{{ regionNames[state.code] || state.default_name }}
                                 </option>
                             </x-shop::form.control-group.control>
                         </template>
@@ -387,6 +387,10 @@
                     states: null,
 
                     locating: false,
+
+                    regionNames: @json(collect(\App\Shipping\Saudi\SaudiRegions::REGIONS)->map(fn ($region) => app()->getLocale() === 'ar' ? $region['ar'] : $region['en'])),
+
+                    saudiName: @json(app()->getLocale() === 'ar' ? 'المملكة العربية السعودية' : 'Saudi Arabia'),
 
                     locationMessage: '',
 

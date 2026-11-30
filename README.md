@@ -72,9 +72,23 @@ The seeder is safe to re-run: it adds missing products and rebuilds the homepage
 
 Bagisto's original README is kept in `README.bagisto.md`.
 
+## Showcase demo data
+
+`php artisan harbouredge:demo-data` (or double-click `demo-data-windows.bat`) adds 6 demo companies and orders
+(pending, paid, completed) so the dashboard and reports are not empty during a demo. All demo records use
+`@demo.harboureg.com` emails. **Remove them before going live:** `php artisan harbouredge:demo-data --remove`
+(or `demo-data-windows.bat remove`).
+
+## Tests
+
+- Feature tests (payments, shipping, address rules): `vendor/bin/pest tests/Feature` (use a copy of the database).
+- Browser journeys (checkout EN/AR, mobile, registration, Request Quote): `cd tests/e2e && npm install && BASE_URL=http://localhost:8000 node journeys.js`.
+
 ## Before going live
 
 - Set `APP_ENV=production`, `APP_DEBUG=false`, real `APP_URL`, and a strong admin password
 - Replace placeholder prices and the 24 sample products
 - Connect a Saudi payment gateway (Moyasar / HyperPay / Tap) and ZATCA e-invoicing
-- Add real About, Shipping, Returns, Privacy and Terms pages (Admin → CMS)
+- Have the policy pages (Admin → CMS) reviewed; they are drafted from HarbourEdge's public information
+- Remove demo data: `php artisan harbouredge:demo-data --remove`
+- Connect ZATCA e-invoicing (Fatoora) before issuing invoices for live orders

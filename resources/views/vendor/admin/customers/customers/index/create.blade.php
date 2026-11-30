@@ -289,7 +289,7 @@
                 return {
                     groups: @json($groups),
 
-                    channels: @json($channels),
+                    channels: @json($channels ?? core()->getAllChannels()),
 
                     isLoading: false,
 

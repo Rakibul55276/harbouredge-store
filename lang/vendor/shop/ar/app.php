@@ -61,7 +61,7 @@ return [
     'components' => [
         'layouts' => [
             'footer' => [
-                'footer-text'          => '© :current_year شركة هاربر إيدج المحدودة. جميع الحقوق محفوظة.',
+                'footer-text'          => '© :current_year شركة هاربور إدج · السجل التجاري 7052965014 · الرقم الضريبي 314482276100003. جميع الحقوق محفوظة.',
                 'newsletter-text'      => 'احصل على عروض السلامة والمنتجات الجديدة',
                 'subscribe-stay-touch' => 'اشترك لتصلك عروض معدات الوقاية وتحديثات المنتجات.',
             ],
@@ -69,7 +69,7 @@ return [
     ],
 
     'customers' => [
-        'login-form'      => ['footer' => '© :current_year شركة هاربر إيدج المحدودة. جميع الحقوق محفوظة.'],
+        'login-form'      => ['show-password' => 'عرض كلمة المرور', 'footer' => '© :current_year شركة هاربر إيدج المحدودة. جميع الحقوق محفوظة.'],
         'signup-form'     => ['footer' => '© :current_year شركة هاربر إيدج المحدودة. جميع الحقوق محفوظة.'],
         'forgot-password' => ['footer' => '© :current_year شركة هاربر إيدج المحدودة. جميع الحقوق محفوظة.'],
         'reset-password'  => ['footer' => '© :current_year شركة هاربر إيدج المحدودة. جميع الحقوق محفوظة.'],

@@ -95,6 +95,7 @@ return [
     TaxServiceProvider::class,
     ThemeServiceProvider::class,
     UserServiceProvider::class,
+    App\Payment\Moyasar\MoyasarServiceProvider::class,
 
     /*
      * B2B Suite queries the store config while booting, so it is only loaded once the base store

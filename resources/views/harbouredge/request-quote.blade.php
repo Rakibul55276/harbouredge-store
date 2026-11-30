@@ -14,6 +14,8 @@
     @lang('shop::app.harbouredge.quote.info')
 </p>
 
+@include('harbouredge.payment-icons', ['class' => 'mt-4', 'width' => 44])
+
 @pushOnce('scripts')
     <script>
         window.addEventListener('load', () => {

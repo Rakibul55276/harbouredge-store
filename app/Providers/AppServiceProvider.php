@@ -43,5 +43,13 @@ class AppServiceProvider extends ServiceProvider
         Event::listen('bagisto.shop.products.view.buy_now.after', function ($viewRenderEventManager) {
             $viewRenderEventManager->addTemplate('harbouredge.request-quote');
         });
+
+        Event::listen('bagisto.shop.layout.footer.footer_text.after', function ($viewRenderEventManager) {
+            $viewRenderEventManager->addTemplate('harbouredge.payment-icons', ['class' => 'max-md:hidden', 'width' => 40]);
+        });
+
+        Event::listen('bagisto.shop.checkout.cart.summary.proceed_to_checkout.after', function ($viewRenderEventManager) {
+            $viewRenderEventManager->addTemplate('harbouredge.payment-icons', ['class' => 'mt-4 justify-center', 'width' => 44]);
+        });
     }
 }

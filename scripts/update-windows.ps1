@@ -1,0 +1,34 @@
+# HarbourEdge store - apply updates to an already-installed store (Windows + XAMPP).
+# Run via update-windows.bat (double-click). Never wipes data: it only runs new migrations,
+# applies the payment settings and clears caches.
+
+$ErrorActionPreference = 'Continue'
+$Project = Split-Path -Parent $PSScriptRoot
+Set-Location $Project
+
+function Fail($text) { Write-Host ""; Write-Host "ERROR: $text" -ForegroundColor Red; Read-Host "Press Enter to close"; exit 1 }
+
+$Php = $null
+foreach ($candidate in @('C:\xampp\php83\php.exe', 'C:\xampp\php\php.exe')) {
+    if (Test-Path $candidate) {
+        $version = & $candidate -r "echo PHP_VERSION;" 2>$null
+        if ($version -and ([version]($version -replace '[^0-9.].*$', '')) -ge [version]'8.3') { $Php = $candidate; break }
+    }
+}
+if (-not $Php) { Fail "PHP 8.3 not found. Run setup-windows.bat first." }
+if (-not (Test-Path (Join-Path $Project 'storage\installed'))) { Fail "The store is not installed yet. Run setup-windows.bat first." }
+
+Write-Host "==> Running new database migrations" -ForegroundColor Cyan
+& $Php artisan migrate --force
+if ($LASTEXITCODE -ne 0) { Fail "Migration failed. Send a screenshot of the messages above." }
+
+Write-Host "==> Applying payment settings (Moyasar, bank transfer, cash on delivery)" -ForegroundColor Cyan
+& $Php artisan db:seed --class="Database\Seeders\HarbourEdgePaymentSeeder" --force
+if ($LASTEXITCODE -ne 0) { Fail "Payment settings failed. Send a screenshot of the messages above." }
+
+Write-Host "==> Clearing caches" -ForegroundColor Cyan
+& $Php artisan optimize:clear
+& $Php artisan responsecache:clear
+
+Write-Host ""
+Write-Host "Update done. Start the store with setup-windows.bat (or refresh the page if it is already running)." -ForegroundColor Green

@@ -1,0 +1,112 @@
+#!/bin/bash
+# HarbourEdge store - install or update on cPanel shared hosting (no SSH needed).
+# Run from a cPanel cron job every minute while deploying; it does nothing once the current
+# commit is deployed, so it is safe to leave in place. Output goes to ~/shop-deploy.log.
+#
+#   cd ~/shop && bash scripts/deploy-cpanel.sh >> ~/shop-deploy.log 2>&1
+#
+# First run: creates .env for https://shop.harboureg.com and waits until DB_PASSWORD is filled in
+# (cPanel > File Manager > shop/.env). Then installs. Later runs: pulls main, migrates, re-seeds settings.
+
+set -u
+cd "$(dirname "$0")/.." || exit 1
+APP_DIR=$(pwd)
+
+PHP=/opt/cpanel/ea-php83/root/usr/bin/php
+[ -x "$PHP" ] || PHP=/opt/alt/php83/usr/bin/php
+COMPOSER=/opt/cpanel/composer/bin/composer
+[ -f "$COMPOSER" ] || COMPOSER=/usr/local/bin/composer
+export COMPOSER_HOME="$HOME/.composer"
+export COMPOSER_ALLOW_SUPERUSER=0
+
+mkdir -p storage/app
+exec 9>storage/app/deploy.lock
+flock -n 9 || exit 0
+
+if [ -f storage/app/deploy-pull ]; then
+    git pull --ff-only origin main && rm -f storage/app/deploy-pull
+fi
+
+HEAD=$(git rev-parse --short HEAD)
+[ -f "storage/app/deployed-$HEAD" ] && exit 0
+
+echo
+echo "=== $(date '+%F %T') deploying $HEAD in $APP_DIR"
+$PHP -r 'echo "PHP ", PHP_VERSION, "\n";'
+for ext in bcmath calendar ctype curl dom fileinfo gd intl mbstring openssl pdo_mysql tokenizer xml zip; do
+    $PHP -m | grep -qi "^$ext$" || echo "MISSING PHP EXTENSION: $ext"
+done
+
+if [ ! -f .env ]; then
+    echo "==> Creating .env"
+    cat > .env <<'ENV'
+APP_NAME=HarbourEdge
+APP_ENV=production
+APP_KEY=
+APP_DEBUG=false
+APP_URL=https://shop.harboureg.com
+APP_TIMEZONE=Asia/Riyadh
+APP_LOCALE=en
+APP_CURRENCY=SAR
+
+LOG_CHANNEL=daily
+LOG_LEVEL=warning
+
+DB_CONNECTION=mysql
+DB_HOST=localhost
+DB_PORT=3306
+DB_DATABASE=harboureg_store
+DB_USERNAME=harboureg_store
+DB_PASSWORD=
+DB_PREFIX=
+
+SESSION_DRIVER=database
+SESSION_LIFETIME=120
+SESSION_SECURE_COOKIE=true
+QUEUE_CONNECTION=sync
+CACHE_STORE=file
+FILESYSTEM_DISK=public
+
+MAIL_MAILER=log
+MAIL_FROM_ADDRESS=info@harbouredgesa.com
+MAIL_FROM_NAME=HarbourEdge
+ENV
+    chmod 600 .env
+fi
+
+if [ ! -d vendor ] || [ composer.lock -nt vendor/autoload.php ]; then
+    echo "==> Installing PHP packages (a few minutes)"
+    $PHP -d memory_limit=-1 "$COMPOSER" install --no-dev --optimize-autoloader --no-interaction --no-progress || { echo "ERROR: composer install failed"; exit 1; }
+fi
+
+grep -q '^APP_KEY=base64' .env || $PHP artisan key:generate --force
+
+if grep -q '^DB_PASSWORD=$' .env; then
+    echo "WAITING: put the database password in shop/.env (DB_PASSWORD=...) and this continues within a minute."
+    exit 0
+fi
+
+if [ ! -f storage/installed ]; then
+    echo "==> Installing the store"
+    ADMIN_PASSWORD=$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 16)
+    umask 077
+    printf 'Admin URL: https://shop.harboureg.com/admin\nEmail: admin@harboureg.com\nPassword: %s\n' "$ADMIN_PASSWORD" > storage/app/admin-login.txt
+    umask 022
+    set -o pipefail
+    $PHP -d memory_limit=-1 artisan harbouredge:install --no-interaction --admin-email=admin@harboureg.com --admin-password="$ADMIN_PASSWORD" \
+        | grep -v 'Admin password' || { echo "ERROR: install failed"; exit 1; }
+    set +o pipefail
+else
+    echo "==> Updating the store"
+    $PHP artisan migrate --force || { echo "ERROR: migrate failed"; exit 1; }
+    for seeder in HarbourEdgePaymentSeeder HarbourEdgeShippingSeeder HarbourEdgeContentSeeder; do
+        $PHP artisan db:seed --class="Database\\Seeders\\$seeder" --force || { echo "ERROR: $seeder failed"; exit 1; }
+    done
+fi
+
+[ -L public/storage ] || $PHP artisan storage:link
+$PHP artisan optimize:clear
+$PHP artisan responsecache:clear 2>/dev/null
+
+touch "storage/app/deployed-$HEAD"
+echo "=== DONE $HEAD. Admin login is in shop/storage/app/admin-login.txt"

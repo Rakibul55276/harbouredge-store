@@ -15,8 +15,12 @@ APP_DIR=$(pwd)
 
 PHP=/opt/cpanel/ea-php83/root/usr/bin/php
 [ -x "$PHP" ] || PHP=/opt/alt/php83/usr/bin/php
-COMPOSER=/opt/cpanel/composer/bin/composer
-[ -f "$COMPOSER" ] || COMPOSER=/usr/local/bin/composer
+COMPOSER=$(command -v composer || true)
+[ -n "$COMPOSER" ] || COMPOSER=/opt/cpanel/composer/bin/composer
+if [ ! -f "$COMPOSER" ]; then
+    COMPOSER="$(pwd)/storage/app/deploy/composer.phar"
+    [ -f "$COMPOSER" ] || { mkdir -p storage/app/deploy && curl -sS -L -o "$COMPOSER" https://getcomposer.org/download/latest-stable/composer.phar; }
+fi
 export COMPOSER_HOME="$HOME/.composer"
 export COMPOSER_ALLOW_SUPERUSER=0
 

@@ -203,7 +203,9 @@ class AppState extends ChangeNotifier {
   Future<void> forgotPassword(String email) => api.post('/shop/forgot-passwords', {'email': email}, false);
 
   Future<void> loadProfile() async {
-    customer = Customer.fromJson(await api.get('/shop/customer-profile') as Map<String, dynamic>);
+    final data = await api.get('/shop/customer-profile');
+    final profile = data is List ? (data.isNotEmpty ? data.first : null) : data;
+    if (profile is Map<String, dynamic>) customer = Customer.fromJson(profile);
     notifyListeners();
   }
 

@@ -72,6 +72,26 @@ The seeder is safe to re-run: it adds missing products and rebuilds the homepage
 
 Bagisto's original README is kept in `README.bagisto.md`.
 
+## Mobile app API (customers only)
+
+The Flutter app uses the REST API from `bagisto/bagisto-api` at `https://harboureg.com/shop/api/shop/...`
+(interactive docs at `/shop/api/shop`). Every call sends `X-STOREFRONT-KEY`; the key is created by
+`php artisan harbouredge:app-key` and saved to `storage/app/mobile-app-key.txt`. Cart and customer calls also
+send `Authorization: Bearer <token>` (from `POST /api/shop/cart-tokens` or `POST /api/shop/customer/login`).
+
+HarbourEdge additions:
+
+| Call | Purpose |
+|---|---|
+| `GET /api/harbouredge/moyasar/checkout` | Settings for Moyasar's Flutter SDK (key, amount in halalas, metadata, callback URL) |
+| `POST /api/harbouredge/moyasar/confirm` `{payment_id}` | Server checks the payment with Moyasar and creates the paid order (safe to retry) |
+| `GET/POST /api/harbouredge/quotes` | List quotes / request a quote from the cart (company accounts) |
+| `GET /api/harbouredge/location/reverse`, `/quotes` | Detect the delivery region, delivery prices |
+
+Switched off on purpose: the admin API (`/api/admin`) and GraphQL. Saudi address rules apply to API checkout
+addresses and saved addresses (`app/Shipping/Saudi/ValidateApiAddresses.php`). For card payments use the
+Moyasar calls above, not the `redirectUrl` from `POST /api/shop/checkout-orders`.
+
 ## Showcase demo data
 
 `php artisan harbouredge:demo-data` (or double-click `demo-data-windows.bat`) adds 6 demo companies and orders

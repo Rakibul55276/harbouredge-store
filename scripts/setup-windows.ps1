@@ -93,6 +93,7 @@ if (-not (Test-Path $envFile)) {
     $envText = $envText -replace '(?m)^DB_DATABASE=.*$', "DB_DATABASE=$Database"
     $envText = $envText -replace '(?m)^DB_USERNAME=.*$', 'DB_USERNAME=root'
     $envText = $envText -replace '(?m)^DB_PASSWORD=.*$', 'DB_PASSWORD='
+    $envText = $envText -replace '(?m)^APP_DEBUG=.*$', 'APP_DEBUG=false'
     Set-Content -Path $envFile -Value $envText -Encoding UTF8
     & $Php artisan key:generate --force
 } else {
@@ -109,6 +110,7 @@ if (-not (Test-Path (Join-Path $Project 'storage\installed'))) {
 } else {
     Write-Host "Store already installed, skipping."
 }
+& $Php artisan harbouredge:app-key | Out-Null
 
 Write-Host ""
 Write-Host "============================================================" -ForegroundColor Green

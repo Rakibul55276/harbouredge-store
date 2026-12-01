@@ -1,6 +1,12 @@
 <?php
 
+use ApiPlatform\Laravel\ApiPlatformDeferredProvider;
+use ApiPlatform\Laravel\ApiPlatformProvider;
+use ApiPlatform\Laravel\Eloquent\ApiPlatformEventProvider;
 use App\Http\Middleware\EncryptCookies;
+use App\Http\Middleware\RestrictApi;
+use App\Http\Middleware\ShareApiCart;
+use App\Shipping\Saudi\ValidateApiAddresses;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Cookie\Middleware\EncryptCookies as BaseEncryptCookies;
 use Illuminate\Foundation\Application;
@@ -33,6 +39,12 @@ return Application::configure(basePath: dirname(__DIR__))
          */
         $middleware->remove(ConvertEmptyStringsToNull::class);
 
+        $middleware->prepend(RestrictApi::class);
+
+        $middleware->append(ValidateApiAddresses::class);
+
+        $middleware->append(ShareApiCart::class);
+
         $middleware->append(SecureHeaders::class);
         $middleware->append(CanInstall::class);
 
@@ -52,4 +64,10 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //
-    })->create();
+    })
+    ->withProviders([
+        ApiPlatformProvider::class,
+        ApiPlatformDeferredProvider::class,
+        ApiPlatformEventProvider::class,
+    ])
+    ->create();

@@ -2,18 +2,13 @@
 
 namespace App\Payment\Moyasar;
 
-use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
+use Webkul\Checkout\Contracts\Cart as CartContract;
 use Webkul\Checkout\Facades\Cart;
 use Webkul\Sales\Contracts\Order;
-use Webkul\Sales\Repositories\InvoiceRepository;
-use Webkul\Sales\Repositories\OrderRepository;
-use Webkul\Sales\Repositories\OrderTransactionRepository;
-use Webkul\Sales\Transformers\OrderResource;
 
 /**
  * Shows the Moyasar payment form and turns a verified payment into an order.
@@ -28,12 +23,7 @@ class MoyasarController extends Controller
     /**
      * Create a new controller instance.
      */
-    public function __construct(
-        protected OrderRepository $orderRepository,
-        protected InvoiceRepository $invoiceRepository,
-        protected OrderTransactionRepository $orderTransactionRepository,
-        protected MoyasarClient $client,
-    ) {}
+    public function __construct(protected MoyasarOrderService $orders) {}
 
     /**
      * Show the payment form for the current cart.
@@ -56,7 +46,7 @@ class MoyasarController extends Controller
 
         return view('harbouredge.moyasar.pay', [
             'cart' => $cart,
-            'amount' => $this->toHalalas($cart->grand_total),
+            'amount' => $this->orders->toHalalas($cart->grand_total),
             'currency' => $cart->cart_currency_code,
             'publishableKey' => $payment->getConfigData('publishable_key'),
             'methods' => $payment->getEnabledMethods(),
@@ -78,7 +68,7 @@ class MoyasarController extends Controller
             return $this->failed(trans('shop::app.harbouredge.moyasar.not-started'));
         }
 
-        if ($order = $this->orderRepository->findOneWhere(['cart_id' => $cartId])) {
+        if ($order = $this->orders->existingOrder($cartId)) {
             return $this->orderPlaced($order);
         }
 
@@ -88,89 +78,28 @@ class MoyasarController extends Controller
             return $this->failed(trans('shop::app.harbouredge.moyasar.not-started'));
         }
 
-        try {
-            $payment = $this->client->fetchPayment($paymentId);
-        } catch (RequestException $e) {
-            Log::warning('Moyasar payment lookup failed', ['payment_id' => $paymentId, 'status' => $e->response?->status()]);
+        $check = $this->orders->verify($paymentId, $cart);
 
-            return $this->retry(trans('shop::app.harbouredge.moyasar.verify-failed'));
-        }
+        return match ($check['result']) {
+            MoyasarOrderService::VERIFY_FAILED => $this->retry(trans('shop::app.harbouredge.moyasar.verify-failed')),
+            MoyasarOrderService::DECLINED => $this->retry($check['message'] ?? trans('shop::app.harbouredge.moyasar.declined')),
+            MoyasarOrderService::MISMATCH => $this->failed(trans('shop::app.harbouredge.moyasar.mismatch')),
+            default => $this->paid($cart, $check['payment']),
+        };
+    }
 
-        if (! in_array($payment['status'] ?? null, ['paid', 'captured'], true)) {
-            return $this->retry($payment['source']['message'] ?? trans('shop::app.harbouredge.moyasar.declined'));
-        }
-
-        $matches = ($payment['amount'] ?? null) === $this->toHalalas($cart->grand_total)
-            && strtoupper($payment['currency'] ?? '') === strtoupper($cart->cart_currency_code)
-            && (string) ($payment['metadata']['cart_id'] ?? '') === (string) $cart->id;
-
-        if (! $matches) {
-            Log::error('Moyasar payment does not match cart', ['payment_id' => $paymentId, 'cart_id' => $cart->id]);
-
-            return $this->failed(trans('shop::app.harbouredge.moyasar.mismatch'));
-        }
-
-        $order = $this->orderRepository->create((new OrderResource($cart))->jsonSerialize());
-
-        $this->markPaid($order, $payment);
-
-        Cart::deActivateCart();
+    /**
+     * Place the order for a verified payment and send the customer to the success page.
+     *
+     * @param  array<string, mixed>  $payment
+     */
+    protected function paid(CartContract $cart, array $payment): RedirectResponse
+    {
+        $order = $this->orders->placeOrder($cart, $payment);
 
         session()->forget(self::INTENT_KEY);
 
         return $this->orderPlaced($order);
-    }
-
-    /**
-     * Invoice the order and record the Moyasar transaction (used later for refunds).
-     *
-     * @param  array<string, mixed>  $payment
-     */
-    protected function markPaid(Order $order, array $payment): void
-    {
-        $order = $this->orderRepository->update(['status' => 'processing'], $order->id);
-
-        $invoice = null;
-
-        if ($order->canInvoice()) {
-            $items = [];
-
-            foreach ($order->items as $item) {
-                $items[$item->id] = $item->qty_to_invoice;
-            }
-
-            $invoice = $this->invoiceRepository->create([
-                'order_id' => $order->id,
-                'invoice' => ['items' => $items],
-            ]);
-        }
-
-        $this->orderTransactionRepository->create([
-            'transaction_id' => $payment['id'],
-            'status' => $payment['status'],
-            'type' => $payment['source']['type'] ?? 'moyasar',
-            'payment_method' => 'moyasar',
-            'amount' => $payment['amount'] / 100,
-            'order_id' => $order->id,
-            'invoice_id' => $invoice?->id,
-            'data' => json_encode([
-                'id' => $payment['id'],
-                'status' => $payment['status'],
-                'amount' => $payment['amount'],
-                'currency' => $payment['currency'],
-                'source_type' => $payment['source']['type'] ?? null,
-                'company' => $payment['source']['company'] ?? null,
-                'reference' => $payment['source']['reference_number'] ?? null,
-            ]),
-        ]);
-    }
-
-    /**
-     * Convert a SAR amount to halalas.
-     */
-    protected function toHalalas(float|string $amount): int
-    {
-        return (int) round(((float) $amount) * 100);
     }
 
     /**

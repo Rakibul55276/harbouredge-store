@@ -42,6 +42,15 @@ return [
             'verify-failed'         => 'We could not confirm the payment with Moyasar. If you were charged, contact us before paying again.',
             'declined'              => 'The payment was not completed. Please try again or use another payment method.',
             'mismatch'              => 'The payment amount did not match your cart, so the order was not placed. Please contact us.',
+            'api'                   => [
+                'select-method'  => 'Choose Moyasar as the payment method for this cart first.',
+                'unavailable'    => 'Card payments are not available right now. Please choose another payment method.',
+                'payment-id'     => 'A valid Moyasar payment id is required.',
+                'token-required' => 'Send the cart or customer token in the Authorization header (Bearer).',
+                'cart-not-found' => 'No active cart was found for this token.',
+                'return-title'   => 'Payment step finished',
+                'return-text'    => 'You can return to the HarbourEdge app.',
+            ],
             'refund-no-transaction' => 'No Moyasar payment was found for this order, so it cannot be refunded automatically.',
             'refund-failed'         => 'Moyasar refused the refund: :message',
         ],
@@ -53,6 +62,11 @@ return [
             'link'  => 'Open an account',
         ],
         'quote' => [
+            'api' => [
+                'sign-in'      => 'Sign in to your company account to request a quote.',
+                'company-only' => 'Quotes are available for company accounts. Register your company on the website first.',
+                'empty-cart'   => 'Add products to your cart before requesting a quote.',
+            ],
             'request' => 'Request Quote',
             'info'    => 'Need bulk or project quantities? Add to cart and request a quote.',
         ],

@@ -1,8 +1,12 @@
 <?php
 
+use App\Payment\Moyasar\MoyasarServiceProvider;
 use App\Providers\AppServiceProvider;
+use App\Quotes\QuoteApiServiceProvider;
+use App\Shipping\Saudi\SaudiShippingServiceProvider;
 use Webkul\Admin\Providers\AdminServiceProvider;
 use Webkul\Attribute\Providers\AttributeServiceProvider;
+use Webkul\B2BSuite\Providers\B2BSuiteServiceProvider;
 use Webkul\BookingProduct\Providers\BookingProductServiceProvider;
 use Webkul\CartRule\Providers\CartRuleServiceProvider;
 use Webkul\CatalogRule\Providers\CatalogRuleServiceProvider;
@@ -95,14 +99,15 @@ return [
     TaxServiceProvider::class,
     ThemeServiceProvider::class,
     UserServiceProvider::class,
-    App\Payment\Moyasar\MoyasarServiceProvider::class,
-    App\Shipping\Saudi\SaudiShippingServiceProvider::class,
+    MoyasarServiceProvider::class,
+    SaudiShippingServiceProvider::class,
+    QuoteApiServiceProvider::class,
 
     /*
      * B2B Suite queries the store config while booting, so it is only loaded once the base store
      * tables exist (storage/installed is written by harbouredge:install / bagisto:install).
      */
     ...(file_exists(dirname(__DIR__).'/storage/installed')
-        ? [Webkul\B2BSuite\Providers\B2BSuiteServiceProvider::class]
+        ? [B2BSuiteServiceProvider::class]
         : []),
 ];

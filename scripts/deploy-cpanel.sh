@@ -109,11 +109,15 @@ else
     done
 fi
 
+$PHP artisan harbouredge:app-key || { echo "ERROR: mobile app key failed"; exit 1; }
+
 [ -L public/storage ] || $PHP artisan storage:link
+[ -e public/vendor/api-platform ] || { mkdir -p public/vendor && ln -s ../../vendor/api-platform/laravel/public public/vendor/api-platform; }
 [ -e "$HOME/public_html/shop" ] || ln -s "$APP_DIR/public" "$HOME/public_html/shop"
 grep -q 'ea-php83' public/.htaccess || sed -i '1i # Run the store on PHP 8.3 (the main site keeps its own version)\n<IfModule mime_module>\n    AddHandler application/x-httpd-ea-php83 .php .php8 .phtml\n</IfModule>\n' public/.htaccess
 $PHP artisan optimize:clear
 $PHP artisan responsecache:clear 2>/dev/null
+$PHP artisan bagisto-api-platform:warm-cache >/dev/null 2>&1 || echo "WARNING: API cache warm-up failed (the API still works, first calls are slower)"
 
 touch "storage/app/deployed-$HEAD"
 echo "=== DONE $HEAD. Admin login is in shop/storage/app/admin-login.txt"

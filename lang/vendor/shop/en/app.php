@@ -61,6 +61,23 @@ return [
             'title' => 'Company accounts get special pricing and credit terms.',
             'link'  => 'Open an account',
         ],
+        'engage' => [
+            'whatsapp' => [
+                'button'  => 'Chat with us',
+                'label'   => 'Chat with HarbourEdge on WhatsApp',
+                'message' => 'Hello HarbourEdge, I have a question about: :page (:url)',
+            ],
+            'free-delivery' => [
+                'remaining' => 'Add :amount more to get FREE delivery',
+                'reached'   => 'You have unlocked FREE delivery!',
+            ],
+            'stock' => [
+                'low' => 'Only :qty left in stock. Order soon.',
+            ],
+            'recently-viewed' => [
+                'title' => 'Recently viewed',
+            ],
+        ],
         'quote' => [
             'api' => [
                 'sign-in'      => 'Sign in to your company account to request a quote.',

@@ -72,6 +72,26 @@ class ShippingZones
     }
 
     /**
+     * How far a subtotal is from free delivery, for the progress bar in the cart.
+     *
+     * @return array<string, mixed>
+     */
+    public function freeDeliveryProgress(float $subtotal): array
+    {
+        $threshold = (float) $this->config('free_threshold');
+
+        $remaining = max(0.0, $threshold - $subtotal);
+
+        return [
+            'enabled' => $threshold > 0,
+            'reached' => $threshold > 0 && $remaining <= 0,
+            'percent' => $threshold > 0 ? (int) min(100, floor($subtotal / $threshold * 100)) : 0,
+            'formatted_remaining' => core()->formatPrice(core()->convertPrice($remaining)),
+            'formatted_threshold' => core()->formatPrice(core()->convertPrice($threshold)),
+        ];
+    }
+
+    /**
      * Regions configured for zone A or B.
      *
      * @return array<int, string>

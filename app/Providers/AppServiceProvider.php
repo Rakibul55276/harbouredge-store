@@ -51,5 +51,25 @@ class AppServiceProvider extends ServiceProvider
         Event::listen('bagisto.shop.checkout.cart.summary.proceed_to_checkout.after', function ($viewRenderEventManager) {
             $viewRenderEventManager->addTemplate('harbouredge.cart-extras');
         });
+
+        Event::listen('bagisto.shop.layout.body.after', function ($viewRenderEventManager) {
+            $viewRenderEventManager->addTemplate('harbouredge.engage.whatsapp-button');
+        });
+
+        Event::listen('bagisto.shop.checkout.cart.item.listing.before', function ($viewRenderEventManager) {
+            $viewRenderEventManager->addTemplate('harbouredge.engage.free-delivery-bar', ['class' => 'mb-5 block']);
+        });
+
+        Event::listen('bagisto.shop.checkout.mini-cart.drawer.content.before', function ($viewRenderEventManager) {
+            $viewRenderEventManager->addTemplate('harbouredge.engage.free-delivery-bar', ['class' => 'mb-4 block']);
+        });
+
+        Event::listen('bagisto.shop.products.price.after', function ($viewRenderEventManager) {
+            $viewRenderEventManager->addTemplate('harbouredge.engage.stock-note');
+        });
+
+        Event::listen('bagisto.shop.products.view.after', function ($viewRenderEventManager) {
+            $viewRenderEventManager->addTemplate('harbouredge.engage.recently-viewed');
+        });
     }
 }

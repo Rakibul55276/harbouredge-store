@@ -84,7 +84,14 @@ class LocationController extends Controller
      */
     public function quotes(): JsonResponse
     {
-        return response()->json(['data' => app(ShippingZones::class)->allQuotes($this->cartSubtotal())]);
+        $subtotal = $this->cartSubtotal();
+
+        $zones = app(ShippingZones::class);
+
+        return response()->json([
+            'data' => $zones->allQuotes($subtotal),
+            'free_delivery' => $zones->freeDeliveryProgress($subtotal),
+        ]);
     }
 
     /**

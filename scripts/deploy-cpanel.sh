@@ -5,7 +5,8 @@
 #
 #   cd ~/shop && bash scripts/deploy-cpanel.sh >> ~/shop-deploy.log 2>&1
 #
-# First run: creates .env for https://shop.harboureg.com and waits until DB_PASSWORD is filled in
+# The store is served at https://harboureg.com/shop through a link public_html/shop -> ~/shop/public.
+# First run: creates .env for https://harboureg.com/shop and waits until DB_PASSWORD is filled in
 # (cPanel > File Manager > shop/.env). Then installs. Later runs: pulls main, migrates, re-seeds settings.
 
 set -u
@@ -44,7 +45,7 @@ APP_NAME=HarbourEdge
 APP_ENV=production
 APP_KEY=
 APP_DEBUG=false
-APP_URL=https://shop.harboureg.com
+APP_URL=https://harboureg.com/shop
 APP_TIMEZONE=Asia/Riyadh
 APP_LOCALE=en
 APP_CURRENCY=SAR
@@ -93,7 +94,7 @@ if [ ! -f storage/installed ]; then
     else
         ADMIN_PASSWORD=$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 16)
         umask 077
-        printf 'Admin URL: https://shop.harboureg.com/admin\nEmail: admin@harboureg.com\nPassword: %s\n' "$ADMIN_PASSWORD" > storage/app/admin-login.txt
+        printf 'Admin URL: https://harboureg.com/shop/admin\nEmail: admin@harboureg.com\nPassword: %s\n' "$ADMIN_PASSWORD" > storage/app/admin-login.txt
         umask 022
     fi
     set -o pipefail
@@ -109,6 +110,8 @@ else
 fi
 
 [ -L public/storage ] || $PHP artisan storage:link
+[ -e "$HOME/public_html/shop" ] || ln -s "$APP_DIR/public" "$HOME/public_html/shop"
+grep -q 'ea-php83' public/.htaccess || sed -i '1i # Run the store on PHP 8.3 (the main site keeps its own version)\n<IfModule mime_module>\n    AddHandler application/x-httpd-ea-php83 .php .php8 .phtml\n</IfModule>\n' public/.htaccess
 $PHP artisan optimize:clear
 $PHP artisan responsecache:clear 2>/dev/null
 

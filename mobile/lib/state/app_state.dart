@@ -1,0 +1,251 @@
+import 'package:flutter/foundation.dart' hide Category;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../api/api_client.dart';
+import '../models/models.dart';
+
+/// App-wide state: language, signed-in customer, cart, and every call to the store API.
+///
+/// The API identifies the cart with a Bearer token: a guest cart token before sign-in, and the
+/// customer's token after sign-in (the guest cart is merged into the customer's cart then).
+class AppState extends ChangeNotifier {
+  AppState({ApiClient? api, FlutterSecureStorage? storage})
+      : api = api ?? ApiClient(),
+        _storage = storage ?? const FlutterSecureStorage();
+
+  final ApiClient api;
+  final FlutterSecureStorage _storage;
+
+  static const _guestKey = 'guest_cart_token';
+  static const _customerKey = 'customer_token';
+  static const _localeKey = 'locale';
+
+  String locale = 'en';
+  String? _guestToken;
+  String? _customerToken;
+  Customer? customer;
+  Cart? cart;
+  bool ready = false;
+
+  bool get signedIn => _customerToken != null;
+  bool get isRtl => locale == 'ar';
+  int get cartCount => cart?.itemsQty ?? 0;
+
+  Future<void> init() async {
+    final prefs = await SharedPreferences.getInstance();
+    locale = prefs.getString(_localeKey) ?? (PlatformDispatcher.instance.locale.languageCode == 'ar' ? 'ar' : 'en');
+    api.locale = locale;
+    _guestToken = await _storage.read(key: _guestKey);
+    _customerToken = await _storage.read(key: _customerKey);
+    _applyToken();
+    ready = true;
+    notifyListeners();
+    if (signedIn) {
+      try {
+        await loadProfile();
+      } on ApiException catch (e) {
+        if (e.isUnauthorized) await _clearCustomer();
+      }
+    }
+    await loadCart();
+  }
+
+  void _applyToken() => api.token = _customerToken ?? _guestToken;
+
+  Future<void> setLocale(String value) async {
+    locale = value;
+    api.locale = value;
+    (await SharedPreferences.getInstance()).setString(_localeKey, value);
+    notifyListeners();
+  }
+
+  // ---------------------------------------------------------------- catalogue
+
+  Future<List<Category>> categories() async {
+    final data = await api.get('/shop/category-trees');
+    final roots = (data as List).whereType<Map<String, dynamic>>().map(Category.fromJson).toList();
+    return roots.isNotEmpty && roots.first.children.isNotEmpty ? roots.first.children : roots;
+  }
+
+  Future<Page<Product>> products({String? query, int? categoryId, bool featured = false, int page = 1}) =>
+      api.getPage('/shop/products', Product.fromJson, query: {
+        'query': query,
+        'category_id': categoryId,
+        'featured': featured ? 1 : null,
+        'page': page,
+        'per_page': 20,
+      });
+
+  Future<Product> product(int id) async => Product.fromJson(await api.get('/shop/products/$id') as Map<String, dynamic>);
+
+  // ---------------------------------------------------------------- cart
+
+  Future<void> loadCart() async {
+    if (api.token == null) {
+      cart = null;
+      notifyListeners();
+      return;
+    }
+    try {
+      cart = Cart.fromJson(await api.post('/shop/cart') as Map<String, dynamic>);
+    } on ApiException catch (e) {
+      if (e.status == 404 || e.status == 401) {
+        cart = null;
+        if (!signedIn) await _setGuestToken(null);
+      } else {
+        rethrow;
+      }
+    }
+    notifyListeners();
+  }
+
+  Future<void> _ensureCart() async {
+    if (cart != null) return;
+    final data = await api.post('/shop/cart-tokens') as Map<String, dynamic>;
+    if (!signedIn) await _setGuestToken(data['cartToken'] as String?);
+    cart = Cart.fromJson(data);
+  }
+
+  Future<void> addToCart(int productId, int quantity) async {
+    await _ensureCart();
+    await api.post('/shop/add-product-in-cart', {'productId': productId, 'quantity': quantity});
+    await loadCart();
+  }
+
+  Future<void> updateItem(int cartItemId, int quantity) async {
+    await api.post('/shop/update-cart-item', {'cartItemId': cartItemId, 'quantity': quantity});
+    await loadCart();
+  }
+
+  Future<void> removeItem(int cartItemId) async {
+    await api.post('/shop/remove-cart-item', {'cartItemId': cartItemId});
+    await loadCart();
+  }
+
+  // ---------------------------------------------------------------- checkout
+
+  Future<void> saveAddress(Map<String, dynamic> address) => api.post('/shop/checkout-addresses', address);
+
+  Future<List<ShippingOption>> shippingOptions() async {
+    final data = await api.get('/shop/checkout-shipping-methods');
+    return (data as List).whereType<Map<String, dynamic>>().map(ShippingOption.fromJson).toList();
+  }
+
+  Future<void> saveShipping(String method) => api.post('/shop/checkout-shipping-methods', {'shippingMethod': method});
+
+  Future<List<PaymentOption>> paymentOptions() async {
+    final data = await api.get('/shop/payment-methods');
+    return (data as List).whereType<Map<String, dynamic>>().map(PaymentOption.fromJson).toList();
+  }
+
+  Future<void> savePayment(String method) => api.post('/shop/checkout-payment-methods', {'paymentMethod': method});
+
+  /// Places an order for bank transfer or cash on delivery. Returns the order number.
+  Future<String> placeOrder() async {
+    final data = await api.post('/shop/checkout-orders') as Map<String, dynamic>;
+    await _afterOrder();
+    return '${data['orderId'] ?? ''}';
+  }
+
+  /// Settings for the Moyasar SDK (publishable key, amount in halalas, metadata).
+  Future<Map<String, dynamic>> moyasarCheckout() async =>
+      ((await api.get('/harbouredge/moyasar/checkout')) as Map<String, dynamic>)['data'] as Map<String, dynamic>;
+
+  /// Sends a Moyasar payment id to the store, which verifies it and creates the order.
+  Future<String> confirmMoyasar(String paymentId) async {
+    final data = ((await api.post('/harbouredge/moyasar/confirm', {'payment_id': paymentId})) as Map<String, dynamic>)['data']
+        as Map<String, dynamic>;
+    await _afterOrder();
+    return '${data['increment_id'] ?? data['order_id']}';
+  }
+
+  Future<void> _afterOrder() async {
+    cart = null;
+    if (!signedIn) await _setGuestToken(null);
+    notifyListeners();
+  }
+
+  // ---------------------------------------------------------------- account
+
+  Future<void> login(String email, String password) async {
+    final guestCartId = cart?.id;
+    final data = await api.post('/shop/customer/login', {'email': email, 'password': password}, false) as Map<String, dynamic>;
+    await _setCustomerToken(data['token'] as String?);
+    if (guestCartId != null) {
+      try {
+        await api.post('/shop/merge-carts', {'cart_id': guestCartId});
+      } on ApiException catch (_) {}
+    }
+    await _setGuestToken(null);
+    await loadProfile();
+    await loadCart();
+  }
+
+  Future<void> register({
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String phone,
+    required String password,
+  }) async {
+    await api.post('/shop/customers', {
+      'firstName': firstName,
+      'lastName': lastName,
+      'email': email,
+      'phone': phone,
+      'password': password,
+      'confirmPassword': password,
+    }, false);
+    await login(email, password);
+  }
+
+  Future<void> forgotPassword(String email) => api.post('/shop/forgot-passwords', {'email': email}, false);
+
+  Future<void> loadProfile() async {
+    customer = Customer.fromJson(await api.get('/shop/customer-profile') as Map<String, dynamic>);
+    notifyListeners();
+  }
+
+  Future<void> logout() async {
+    try {
+      await api.post('/shop/customer/logout');
+    } on ApiException catch (_) {}
+    await _clearCustomer();
+    cart = null;
+    notifyListeners();
+  }
+
+  Future<Page<OrderSummary>> orders({int page = 1}) =>
+      api.getPage('/shop/customer-orders', OrderSummary.fromJson, query: {'page': page, 'per_page': 20});
+
+  Future<List<Quote>> quotes() async {
+    final data = await api.get('/harbouredge/quotes') as Map<String, dynamic>;
+    return ((data['data'] as List?) ?? const []).whereType<Map<String, dynamic>>().map(Quote.fromJson).toList();
+  }
+
+  Future<void> requestQuote(String name, String description) async {
+    await api.post('/harbouredge/quotes', {'name': name, 'description': description});
+    cart = null;
+    notifyListeners();
+  }
+
+  // ---------------------------------------------------------------- tokens
+
+  Future<void> _setGuestToken(String? token) async {
+    _guestToken = token;
+    token == null ? await _storage.delete(key: _guestKey) : await _storage.write(key: _guestKey, value: token);
+    _applyToken();
+  }
+
+  Future<void> _setCustomerToken(String? token) async {
+    _customerToken = token;
+    token == null ? await _storage.delete(key: _customerKey) : await _storage.write(key: _customerKey, value: token);
+    _applyToken();
+  }
+
+  Future<void> _clearCustomer() async {
+    customer = null;
+    await _setCustomerToken(null);
+  }
+}

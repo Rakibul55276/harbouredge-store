@@ -16,6 +16,18 @@ if ((Test-Path 'pubspec.lock') -and ((Get-Item 'pubspec.lock').LastWriteTime -lt
     Remove-Item 'pubspec.lock'
 }
 
+# After the Android build files change, old Gradle caches can break the build: clean once.
+$androidFiles = @('android\settings.gradle.kts', 'android\app\build.gradle.kts', 'android\gradle.properties', 'android\gradle\wrapper\gradle-wrapper.properties')
+$androidHash = ($androidFiles | ForEach-Object { (Get-FileHash $_ -Algorithm SHA256).Hash }) -join ''
+$hashFile = Join-Path 'build' 'android-config.hash'
+if (-not (Test-Path $hashFile) -or (Get-Content $hashFile -Raw).Trim() -ne $androidHash) {
+    Write-Host "==> Cleaning old build files" -ForegroundColor Cyan
+    flutter clean | Out-Null
+    if (Test-Path 'android\.gradle') { Remove-Item 'android\.gradle' -Recurse -Force -ErrorAction SilentlyContinue }
+    New-Item -ItemType Directory -Force -Path 'build' | Out-Null
+    Set-Content -Path $hashFile -Value $androidHash
+}
+
 Write-Host "==> Getting packages" -ForegroundColor Cyan
 flutter pub get
 if ($LASTEXITCODE -ne 0) { Fail "flutter pub get failed. Send a screenshot of the messages above." }

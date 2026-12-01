@@ -15,6 +15,8 @@ APP_DIR=$(pwd)
 
 PHP=/opt/cpanel/ea-php83/root/usr/bin/php
 [ -x "$PHP" ] || PHP=/opt/alt/php83/usr/bin/php
+# The CLI default memory limit on shared hosting (128 MB) is too small for the API package.
+PHP="$PHP -d memory_limit=1024M"
 COMPOSER=$(command -v composer || true)
 [ -n "$COMPOSER" ] || COMPOSER=/opt/cpanel/composer/bin/composer
 if [ ! -f "$COMPOSER" ]; then
@@ -81,7 +83,7 @@ fi
 
 if [ ! -d vendor ] || [ composer.lock -nt vendor/autoload.php ]; then
     echo "==> Installing PHP packages (a few minutes)"
-    $PHP -d memory_limit=-1 "$COMPOSER" install --no-dev --optimize-autoloader --no-interaction --no-progress || { echo "ERROR: composer install failed"; exit 1; }
+    $PHP "$COMPOSER" install --no-dev --optimize-autoloader --no-interaction --no-progress || { echo "ERROR: composer install failed"; exit 1; }
 fi
 
 grep -q '^APP_KEY=base64' .env || $PHP artisan key:generate --force
@@ -102,7 +104,7 @@ if [ ! -f storage/installed ]; then
         umask 022
     fi
     set -o pipefail
-    $PHP -d memory_limit=-1 artisan harbouredge:install --no-interaction --admin-email=admin@harboureg.com --admin-password="$ADMIN_PASSWORD" \
+    $PHP artisan harbouredge:install --no-interaction --admin-email=admin@harboureg.com --admin-password="$ADMIN_PASSWORD" \
         | grep -v 'Admin password' || { echo "ERROR: install failed"; exit 1; }
     set +o pipefail
 else

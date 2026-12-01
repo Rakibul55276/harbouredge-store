@@ -13,6 +13,14 @@ return [
         ],
     ],
 
+    'harbouredge' => [
+        'sku' => [
+            'category' => 'Category (sets the SKU)',
+            'choose'   => 'Choose a category…',
+            'help'     => 'Choosing a category fills in the next free SKU, e.g. HE-FT-014, and puts the product in that category. You can still edit the SKU.',
+        ],
+    ],
+
     'footer' => [
         'copy-right' => 'HarbourEdge Store · HARBOUR EDGE Company',
     ],

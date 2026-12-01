@@ -86,6 +86,12 @@ const Map<String, Map<String, String>> _strings = {
     'retry': 'Try again',
     'cancel': 'Cancel',
     'loading': 'Loading…',
+    'whatsapp.button': 'WhatsApp',
+    'whatsapp.hello': 'Hello HarbourEdge, I have a question.',
+    'whatsapp.product': 'Hello HarbourEdge, I am interested in {name} (SKU {sku}). ',
+    'whatsapp.failed': 'Could not open WhatsApp. Please message +966 57 275 3118.',
+    'contact.call': 'Call us',
+    'contact.email': 'Email us',
   },
   'ar': {
     'app.title': 'هاربر إيدج',
@@ -168,6 +174,12 @@ const Map<String, Map<String, String>> _strings = {
     'retry': 'حاول مرة أخرى',
     'cancel': 'إلغاء',
     'loading': 'جارٍ التحميل…',
+    'whatsapp.button': 'واتساب',
+    'whatsapp.hello': 'مرحباً هاربر إيدج، لدي استفسار.',
+    'whatsapp.product': 'مرحباً هاربر إيدج، أنا مهتم بـ {name} (رمز المنتج {sku}). ',
+    'whatsapp.failed': 'تعذر فتح واتساب. يرجى مراسلتنا على 966572753118+.',
+    'contact.call': 'اتصل بنا',
+    'contact.email': 'راسلنا بالبريد',
   },
 };
 

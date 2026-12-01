@@ -6,6 +6,7 @@ import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/whatsapp.dart';
 import 'cart_screen.dart';
 
 /// Material icon for each HarbourEdge category (by name, so it survives id changes).
@@ -312,6 +313,12 @@ class _ProductScreenState extends State<ProductScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+      floatingActionButton: FutureBuilder<Product>(
+        future: _future,
+        builder: (context, snap) => WhatsAppButton(
+          message: snap.hasData ? context.t('whatsapp.product', {'name': snap.data!.name, 'sku': snap.data!.sku}) : null,
+        ),
+      ),
       body: AsyncView<Product>(
         future: _future,
         onRetry: () => setState(() => _future = context.read<AppState>().product(widget.productId)),
@@ -368,6 +375,7 @@ class _ProductScreenState extends State<ProductScreen> {
             const SizedBox(height: 8),
             Text(p.description, style: const TextStyle(height: 1.5)),
           ],
+          const SizedBox(height: 72),
         ]),
       ),
     );

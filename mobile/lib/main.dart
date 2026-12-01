@@ -8,6 +8,7 @@ import 'screens/cart_screen.dart';
 import 'screens/catalog_screens.dart';
 import 'state/app_state.dart';
 import 'theme.dart';
+import 'widgets/whatsapp.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -58,6 +59,7 @@ class _HomeShellState extends State<HomeShell> {
     ];
     return Scaffold(
       body: IndexedStack(index: _tab, children: pages),
+      floatingActionButton: _tab < 2 ? const WhatsAppButton() : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),

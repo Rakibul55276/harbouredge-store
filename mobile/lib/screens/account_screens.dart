@@ -8,6 +8,7 @@ import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/whatsapp.dart';
 
 class AccountScreen extends StatelessWidget {
   const AccountScreen({super.key});
@@ -45,12 +46,33 @@ class AccountScreen extends StatelessWidget {
         _tile(Icons.language, context.t('account.language'), () => app.setLocale(app.locale == 'ar' ? 'en' : 'ar')),
         _tile(Icons.support_agent, context.t('account.contact'), () => showModalBottomSheet(
               context: context,
-              builder: (_) => SafeArea(
+              builder: (sheet) => SafeArea(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  ListTile(leading: const Icon(Icons.phone), title: const Text(AppConfig.phone)),
-                  ListTile(leading: const Icon(Icons.chat_outlined), title: Text('WhatsApp +${AppConfig.whatsapp}')),
-                  ListTile(leading: const Icon(Icons.email_outlined), title: const Text(AppConfig.email)),
-                  const ListTile(leading: Icon(Icons.place_outlined), title: Text('Building 7830, Al Usul St, Al Safat, Jubail 35514')),
+                  ListTile(
+                    leading: const Icon(Icons.chat, color: whatsappGreen),
+                    title: Text(context.t('whatsapp.button')),
+                    subtitle: Text('+${AppConfig.whatsapp}'),
+                    onTap: () {
+                      Navigator.of(sheet).pop();
+                      openWhatsApp(context, message: context.tr('whatsapp.hello'));
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.phone, color: Brand.navy),
+                    title: Text(context.t('contact.call')),
+                    subtitle: const Text(AppConfig.phone),
+                    onTap: () => openExternal(context, Uri(scheme: 'tel', path: AppConfig.phone)),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.email_outlined, color: Brand.navy),
+                    title: Text(context.t('contact.email')),
+                    subtitle: const Text(AppConfig.email),
+                    onTap: () => openExternal(context, Uri(scheme: 'mailto', path: AppConfig.email)),
+                  ),
+                  const ListTile(
+                    leading: Icon(Icons.place_outlined, color: Brand.navy),
+                    title: Text('Building 7830, Al Usul St, Al Safat, Jubail 35514'),
+                  ),
                 ]),
               ),
             )),

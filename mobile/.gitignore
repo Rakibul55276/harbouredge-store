@@ -50,3 +50,6 @@ app.*.map.json
 # Storefront key for local runs (from the server's storage/app/mobile-app-key.txt)
 app-key.txt
 pubspec.lock
+
+# Built APK copied by build-apk.bat
+HarbourEdge.apk

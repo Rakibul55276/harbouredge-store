@@ -1,0 +1,388 @@
+import 'package:flutter/material.dart';
+import 'package:moyasar/moyasar.dart';
+import 'package:provider/provider.dart';
+
+import '../config.dart';
+import '../l10n/strings.dart';
+import '../models/models.dart';
+import '../state/app_state.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
+import 'cart_screen.dart';
+
+/// Normalises a Saudi mobile number the same way the server does (Arabic digits, spaces, dashes).
+String normalisePhone(String value) {
+  const arabic = '٠١٢٣٤٥٦٧٨٩';
+  final buffer = StringBuffer();
+  for (final ch in value.split('')) {
+    final i = arabic.indexOf(ch);
+    buffer.write(i >= 0 ? '$i' : ch);
+  }
+  return buffer.toString().replaceAll(RegExp(r'[\s\-()]'), '');
+}
+
+final _phonePattern = RegExp(r'^(?:\+?966|0)5\d{8}$');
+
+/// Three steps: address, delivery method, payment method, then the order (or Moyasar payment).
+class CheckoutScreen extends StatefulWidget {
+  const CheckoutScreen({super.key});
+
+  @override
+  State<CheckoutScreen> createState() => _CheckoutScreenState();
+}
+
+class _CheckoutScreenState extends State<CheckoutScreen> {
+  final _form = GlobalKey<FormState>();
+  final _first = TextEditingController();
+  final _last = TextEditingController();
+  final _email = TextEditingController();
+  final _company = TextEditingController();
+  final _street = TextEditingController();
+  final _city = TextEditingController();
+  final _postcode = TextEditingController();
+  final _phone = TextEditingController();
+  String? _region;
+
+  int _step = 0;
+  bool _busy = false;
+  List<ShippingOption> _shipping = const [];
+  List<PaymentOption> _payments = const [];
+  String? _shippingMethod;
+  String? _paymentMethod;
+
+  @override
+  void initState() {
+    super.initState();
+    final customer = context.read<AppState>().customer;
+    if (customer != null) {
+      _first.text = customer.firstName;
+      _last.text = customer.lastName;
+      _email.text = customer.email;
+      _phone.text = customer.phone ?? '';
+    }
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    setState(() => _busy = true);
+    try {
+      await action();
+    } catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _saveAddress() async {
+    if (!_form.currentState!.validate()) return;
+    final app = context.read<AppState>();
+    await _run(() async {
+      await app.saveAddress({
+        'billingFirstName': _first.text.trim(),
+        'billingLastName': _last.text.trim(),
+        'billingEmail': _email.text.trim(),
+        'billingCompanyName': _company.text.trim(),
+        'billingAddress': _street.text.trim(),
+        'billingCountry': 'SA',
+        'billingState': _region,
+        'billingCity': _city.text.trim(),
+        'billingPostcode': _postcode.text.trim(),
+        'billingPhoneNumber': normalisePhone(_phone.text),
+        'useForShipping': true,
+      });
+      _shipping = await app.shippingOptions();
+      _shippingMethod = _shipping.isNotEmpty ? _shipping.first.method : null;
+      setState(() => _step = 1);
+    });
+  }
+
+  Future<void> _saveShipping() async {
+    if (_shippingMethod == null) return;
+    final app = context.read<AppState>();
+    await _run(() async {
+      await app.saveShipping(_shippingMethod!);
+      await app.loadCart();
+      _payments = await app.paymentOptions();
+      _paymentMethod = _payments.isNotEmpty ? _payments.first.method : null;
+      setState(() => _step = 2);
+    });
+  }
+
+  Future<void> _placeOrder() async {
+    if (_paymentMethod == null) return;
+    final app = context.read<AppState>();
+    final navigator = Navigator.of(context);
+    await _run(() async {
+      await app.savePayment(_paymentMethod!);
+      if (_paymentMethod == 'moyasar') {
+        final settings = await app.moyasarCheckout();
+        await navigator.push(MaterialPageRoute(builder: (_) => MoyasarPaymentScreen(settings: settings)));
+        return;
+      }
+      final orderId = await app.placeOrder();
+      navigator.pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => OrderSuccessScreen(orderId: orderId)),
+        (route) => route.isFirst,
+      );
+    });
+  }
+
+  String? _required(String? v) => (v == null || v.trim().isEmpty) ? context.tr('checkout.required') : null;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+    final region = saudiRegions.where((r) => r.code == _region).firstOrNull;
+    return Scaffold(
+      appBar: AppBar(title: Text(context.t('checkout.title'))),
+      body: AbsorbPointer(
+        absorbing: _busy,
+        child: Stepper(
+          currentStep: _step,
+          controlsBuilder: (_, _) => const SizedBox.shrink(),
+          onStepTapped: (i) => i < _step ? setState(() => _step = i) : null,
+          steps: [
+            Step(
+              title: Text(context.t('checkout.address')),
+              isActive: _step >= 0,
+              content: Form(
+                key: _form,
+                child: Column(children: [
+                  Row(children: [
+                    Expanded(child: _field(_first, 'checkout.first', validator: _required)),
+                    const SizedBox(width: 8),
+                    Expanded(child: _field(_last, 'checkout.last', validator: _required)),
+                  ]),
+                  _field(_email, 'checkout.email', keyboard: TextInputType.emailAddress, validator: (v) {
+                    if (_required(v) != null) return _required(v);
+                    return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v!.trim()) ? null : context.tr('checkout.bad.email');
+                  }),
+                  _field(_company, 'checkout.company'),
+                  _field(_street, 'checkout.street', validator: _required),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: DropdownButtonFormField<String>(
+                      initialValue: _region,
+                      isExpanded: true,
+                      decoration: InputDecoration(labelText: context.t('checkout.region')),
+                      items: saudiRegions
+                          .map((r) => DropdownMenuItem(value: r.code, child: Text(r.label(app.locale))))
+                          .toList(),
+                      onChanged: (v) => setState(() => _region = v),
+                      validator: _required,
+                    ),
+                  ),
+                  Autocomplete<String>(
+                    optionsBuilder: (value) => (region?.cities ?? const <String>[])
+                        .where((c) => c.toLowerCase().contains(value.text.toLowerCase())),
+                    onSelected: (v) => _city.text = v,
+                    fieldViewBuilder: (context, controller, focus, onSubmit) {
+                      if (controller.text != _city.text && _city.text.isNotEmpty && controller.text.isEmpty) {
+                        controller.text = _city.text;
+                      }
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: TextFormField(
+                          controller: controller,
+                          focusNode: focus,
+                          decoration: InputDecoration(labelText: context.t('checkout.city')),
+                          onChanged: (v) => _city.text = v,
+                          validator: _required,
+                        ),
+                      );
+                    },
+                  ),
+                  _field(_postcode, 'checkout.postcode', keyboard: TextInputType.number, validator: (v) {
+                    if (_required(v) != null) return _required(v);
+                    return RegExp(r'^\d{5}$').hasMatch(normalisePhone(v!)) ? null : context.tr('checkout.bad.postcode');
+                  }),
+                  _field(_phone, 'checkout.phone', keyboard: TextInputType.phone, validator: (v) {
+                    if (_required(v) != null) return _required(v);
+                    return _phonePattern.hasMatch(normalisePhone(v!)) ? null : context.tr('checkout.bad.phone');
+                  }),
+                  const SizedBox(height: 6),
+                  FilledButton(onPressed: _busy ? null : _saveAddress, child: Text(context.t('checkout.continue'))),
+                ]),
+              ),
+            ),
+            Step(
+              title: Text(context.t('checkout.delivery')),
+              isActive: _step >= 1,
+              content: Column(children: [
+                RadioGroup<String>(
+                  groupValue: _shippingMethod,
+                  onChanged: (v) => setState(() => _shippingMethod = v),
+                  child: Column(
+                    children: _shipping
+                        .map((s) => RadioListTile<String>(
+                              value: s.method,
+                              title: Text('${s.title} · ${s.formattedPrice}',
+                                  style: const TextStyle(fontWeight: FontWeight.w600)),
+                              subtitle: Text(s.description),
+                            ))
+                        .toList(),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                FilledButton(onPressed: _busy ? null : _saveShipping, child: Text(context.t('checkout.continue'))),
+              ]),
+            ),
+            Step(
+              title: Text(context.t('checkout.payment')),
+              isActive: _step >= 2,
+              content: Column(children: [
+                RadioGroup<String>(
+                  groupValue: _paymentMethod,
+                  onChanged: (v) => setState(() => _paymentMethod = v),
+                  child: Column(
+                    children: _payments
+                        .map((p) => RadioListTile<String>(
+                              value: p.method,
+                              title: Text(p.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                              subtitle: p.description.isEmpty ? null : Text(p.description),
+                            ))
+                        .toList(),
+                  ),
+                ),
+                if (app.cart != null) ...[const SizedBox(height: 8), CartTotals(app.cart!)],
+                const SizedBox(height: 10),
+                FilledButton(
+                  onPressed: _busy ? null : _placeOrder,
+                  child: Text(context.t(_paymentMethod == 'moyasar' ? 'checkout.pay' : 'checkout.place')),
+                ),
+              ]),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _field(TextEditingController c, String label, {TextInputType? keyboard, String? Function(String?)? validator}) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: TextFormField(
+          controller: c,
+          keyboardType: keyboard,
+          decoration: InputDecoration(labelText: context.t(label)),
+          validator: validator,
+        ),
+      );
+}
+
+/// Card, mada, STC Pay and Apple Pay through Moyasar's SDK; the store confirms the payment server-side.
+class MoyasarPaymentScreen extends StatefulWidget {
+  const MoyasarPaymentScreen({super.key, required this.settings});
+
+  final Map<String, dynamic> settings;
+
+  @override
+  State<MoyasarPaymentScreen> createState() => _MoyasarPaymentScreenState();
+}
+
+class _MoyasarPaymentScreenState extends State<MoyasarPaymentScreen> {
+  late final PaymentConfig _config;
+  bool _confirming = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final s = widget.settings;
+    final methods = ((s['methods'] as List?) ?? const []).map((e) => '$e').toSet();
+    _config = PaymentConfig(
+      publishableApiKey: '${s['publishable_key']}',
+      amount: (s['amount'] as num).toInt(),
+      description: '${s['description']}',
+      metadata: Map<String, dynamic>.from(s['metadata'] as Map),
+      creditCard: CreditCardConfig(saveCard: false, manual: false),
+      applePay: methods.contains('applepay') && AppConfig.applePayMerchantId.isNotEmpty
+          ? ApplePayConfig(merchantId: AppConfig.applePayMerchantId, label: 'HarbourEdge', manual: false, saveCard: false)
+          : null,
+    );
+  }
+
+  Future<void> _onResult(dynamic result) async {
+    if (!mounted) return;
+    if (result is PaymentResponse &&
+        (result.status == PaymentStatus.paid || result.status == PaymentStatus.captured)) {
+      setState(() => _confirming = true);
+      try {
+        final orderId = await context.read<AppState>().confirmMoyasar(result.id);
+        if (!mounted) return;
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => OrderSuccessScreen(orderId: orderId)),
+          (route) => route.isFirst,
+        );
+      } catch (e) {
+        if (!mounted) return;
+        setState(() => _confirming = false);
+        showError(context, e);
+      }
+      return;
+    }
+    if (result is PaymentCanceledError) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.tr('pay.failed'))));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final methods = ((widget.settings['methods'] as List?) ?? const []).map((e) => '$e').toSet();
+    return Scaffold(
+      appBar: AppBar(title: Text(context.t('pay.title'))),
+      body: _confirming
+          ? Center(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const CircularProgressIndicator(),
+                const SizedBox(height: 16),
+                Text(context.t('pay.verifying')),
+              ]),
+            )
+          : ListView(padding: const EdgeInsets.all(16), children: [
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.lock_outline, color: Brand.navy),
+                  title: Text(context.t('cart.total')),
+                  trailing: Text(
+                    'SAR ${((widget.settings['amount'] as num) / 100).toStringAsFixed(2)}',
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (_config.applePay != null) ApplePay(config: _config, onPaymentResult: _onResult),
+              if (methods.contains('stcpay')) ...[
+                const SizedBox(height: 12),
+                STCPay(config: _config, onPaymentResult: _onResult),
+              ],
+              const SizedBox(height: 12),
+              CreditCard(config: _config, onPaymentResult: _onResult),
+            ]),
+    );
+  }
+}
+
+class OrderSuccessScreen extends StatelessWidget {
+  const OrderSuccessScreen({super.key, required this.orderId});
+
+  final String orderId;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            const Icon(Icons.check_circle, color: Colors.green, size: 88),
+            const SizedBox(height: 16),
+            Text(context.t('success.title'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Text(context.t('success.text', {'id': orderId}), textAlign: TextAlign.center),
+            const SizedBox(height: 24),
+            FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.t('success.continue'))),
+          ]),
+        ),
+      ),
+    );
+  }
+}

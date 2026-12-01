@@ -11,6 +11,11 @@ if (-not (Test-Path 'app-key.txt')) { Fail "app-key.txt is missing. Copy the key
 $Key = (Get-Content 'app-key.txt' -Raw).Trim() -replace '^X-STOREFRONT-KEY:\s*', ''
 $Api = if ($args.Count -gt 0 -and $args[0] -eq 'local') { 'http://10.0.2.2:8000' } else { 'https://harboureg.com/shop' }
 
+# pubspec.lock is generated per machine; an older one can pin packages this Flutter version cannot use.
+if ((Test-Path 'pubspec.lock') -and ((Get-Item 'pubspec.lock').LastWriteTime -lt (Get-Item 'pubspec.yaml').LastWriteTime)) {
+    Remove-Item 'pubspec.lock'
+}
+
 Write-Host "==> Getting packages" -ForegroundColor Cyan
 flutter pub get
 if ($LASTEXITCODE -ne 0) { Fail "flutter pub get failed. Send a screenshot of the messages above." }

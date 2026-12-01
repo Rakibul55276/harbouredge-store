@@ -162,7 +162,7 @@ class Cart {
         items: ((j['items'] as List?) ?? const []).whereType<Map<String, dynamic>>().map(CartItem.fromJson).toList(),
         itemsQty: _i(j['itemsQty'] ?? j['itemsCount']),
         formattedSubtotal: _s(j['formattedSubtotal']),
-        formattedTax: _s(j['formattedTaxAmount'] ?? j['formattedTaxTotal']),
+        formattedTax: _s(j['formattedTaxTotal'] ?? j['formattedTaxAmount']),
         formattedShipping: _s(j['formattedShippingAmount']),
         formattedDiscount: _s(j['formattedDiscountAmount']),
         formattedGrandTotal: _s(j['formattedGrandTotal']),

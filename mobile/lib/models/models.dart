@@ -260,6 +260,86 @@ class OrderSummary {
       );
 }
 
+/// One order with its status, history and tracking, for the order details screen.
+class OrderDetail {
+  OrderDetail({
+    required this.incrementId,
+    required this.status,
+    required this.statusLabel,
+    required this.formattedGrandTotal,
+    required this.paymentTitle,
+    required this.shippingTitle,
+    required this.items,
+    required this.steps,
+    required this.shipments,
+    this.note,
+  });
+
+  final String incrementId;
+  final String status;
+  final String statusLabel;
+  final String formattedGrandTotal;
+  final String paymentTitle;
+  final String shippingTitle;
+  final List<OrderLine> items;
+  final List<OrderStep> steps;
+  final List<OrderShipment> shipments;
+  final String? note;
+
+  factory OrderDetail.fromJson(Map<String, dynamic> j) {
+    List<Map<String, dynamic>> list(String key) =>
+        ((j[key] as List?) ?? const []).whereType<Map<String, dynamic>>().toList();
+    return OrderDetail(
+      incrementId: _s(j['increment_id']),
+      status: _s(j['status']),
+      statusLabel: _s(j['status_label']),
+      formattedGrandTotal: _s(j['formatted_grand_total']),
+      paymentTitle: _s(j['payment_title']),
+      shippingTitle: _s(j['shipping_title']),
+      items: list('items').map(OrderLine.fromJson).toList(),
+      steps: list('steps').map(OrderStep.fromJson).toList(),
+      shipments: list('shipments').map(OrderShipment.fromJson).toList(),
+      note: j['note'] as String?,
+    );
+  }
+}
+
+class OrderLine {
+  OrderLine({required this.name, required this.qty, required this.formattedTotal});
+
+  final String name;
+  final int qty;
+  final String formattedTotal;
+
+  factory OrderLine.fromJson(Map<String, dynamic> j) =>
+      OrderLine(name: _s(j['name']), qty: _i(j['qty']), formattedTotal: _s(j['formatted_total']));
+}
+
+class OrderStep {
+  OrderStep({required this.label, required this.done, this.date});
+
+  final String label;
+  final bool done;
+  final String? date;
+
+  factory OrderStep.fromJson(Map<String, dynamic> j) =>
+      OrderStep(label: _s(j['label']), done: j['done'] == true, date: j['date'] as String?);
+}
+
+class OrderShipment {
+  OrderShipment({this.carrier, this.trackNumber, this.date});
+
+  final String? carrier;
+  final String? trackNumber;
+  final String? date;
+
+  factory OrderShipment.fromJson(Map<String, dynamic> j) => OrderShipment(
+        carrier: j['carrier'] as String?,
+        trackNumber: j['track_number'] as String?,
+        date: j['date'] as String?,
+      );
+}
+
 class Quote {
   Quote({
     required this.id,

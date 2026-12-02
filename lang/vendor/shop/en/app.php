@@ -2,6 +2,32 @@
 
 return [
     'harbouredge' => [
+        'tracking' => [
+            'title'     => 'Order status',
+            'shipment'  => 'Shipment',
+            'carrier'   => 'Carrier',
+            'number'    => 'Tracking number',
+            'help'      => 'Questions about this order? Chat with us on WhatsApp and mention the order number.',
+            'sign-in'   => 'Please sign in to see your orders.',
+            'not-found' => 'Order not found.',
+            'status'    => [
+                'received'         => 'Order received',
+                'awaiting_payment' => 'Awaiting payment',
+                'confirmed'        => 'Confirmed',
+                'shipped'          => 'Shipped',
+                'delivered'        => 'Delivered',
+                'canceled'         => 'Cancelled',
+                'refunded'         => 'Refunded',
+            ],
+            'step' => [
+                'received'  => 'Order placed',
+                'confirmed' => 'Payment confirmed',
+                'shipped'   => 'Shipped',
+                'delivered' => 'Delivered',
+                'canceled'  => 'Cancelled',
+                'refunded'  => 'Refunded',
+            ],
+        ],
         'order-note' => [
             'label'       => 'Order notes',
             'optional'    => '(optional)',

@@ -2,6 +2,32 @@
 
 return [
     'harbouredge' => [
+        'tracking' => [
+            'title'     => 'حالة الطلب',
+            'shipment'  => 'الشحنة',
+            'carrier'   => 'شركة الشحن',
+            'number'    => 'رقم التتبع',
+            'help'      => 'لديك سؤال عن هذا الطلب؟ تواصل معنا عبر واتساب واذكر رقم الطلب.',
+            'sign-in'   => 'يرجى تسجيل الدخول لعرض طلباتك.',
+            'not-found' => 'الطلب غير موجود.',
+            'status'    => [
+                'received'         => 'تم استلام الطلب',
+                'awaiting_payment' => 'بانتظار الدفع',
+                'confirmed'        => 'تم التأكيد',
+                'shipped'          => 'تم الشحن',
+                'delivered'        => 'تم التوصيل',
+                'canceled'         => 'ملغي',
+                'refunded'         => 'مسترد',
+            ],
+            'step' => [
+                'received'  => 'تم تقديم الطلب',
+                'confirmed' => 'تم تأكيد الدفع',
+                'shipped'   => 'تم الشحن',
+                'delivered' => 'تم التوصيل',
+                'canceled'  => 'ملغي',
+                'refunded'  => 'مسترد',
+            ],
+        ],
         'order-note' => [
             'label'       => 'ملاحظات الطلب',
             'optional'    => '(اختياري)',

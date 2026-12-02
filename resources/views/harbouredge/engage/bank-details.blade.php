@@ -1,5 +1,9 @@
 @php
-    $bankDetails = $order?->payment?->method === 'moneytransfer'
+    $awaitingTransfer = $order?->payment?->method === 'moneytransfer'
+        && in_array($order->status, ['pending', 'pending_payment'])
+        && $order->invoices->isEmpty();
+
+    $bankDetails = $awaitingTransfer
         ? trim((string) core()->getConfigData('sales.payment_methods.moneytransfer.mailing_address'))
         : '';
 @endphp
@@ -22,9 +26,8 @@
 
         <p
             class="mt-3 rounded-lg bg-white p-3 font-medium"
-            style="white-space: pre-line;"
             dir="auto"
-        >{{ $bankDetails }}</p>
+        >{!! nl2br(e($bankDetails)) !!}</p>
 
         <p class="mt-3 text-sm text-zinc-600">
             @lang('shop::app.harbouredge.bank-transfer.after')

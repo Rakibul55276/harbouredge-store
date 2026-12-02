@@ -47,6 +47,23 @@ it('shows nothing for other payment methods', function () {
     expect(trim(view('harbouredge.engage.bank-details', ['order' => orderPaidWith('cashondelivery')])->render()))->toBe('');
 });
 
+it('stops showing the bank details once the order is paid', function () {
+    setBankDetails('Test Bank');
+
+    $order = orderPaidWith('moneytransfer');
+
+    $order->update(['status' => 'processing']);
+
+    expect(trim(view('harbouredge.engage.bank-details', ['order' => $order->refresh()])->render()))->toBe('');
+});
+
+it('keeps each line of the bank details on its own line', function () {
+    setBankDetails("Test Bank\nIBAN: SA00");
+
+    expect(view('harbouredge.engage.bank-details', ['order' => orderPaidWith('moneytransfer')])->render())
+        ->toContain('Test Bank<br />');
+});
+
 it('shows nothing until bank details are entered', function () {
     CoreConfig::query()->where('code', 'sales.payment_methods.moneytransfer.mailing_address')->delete();
 

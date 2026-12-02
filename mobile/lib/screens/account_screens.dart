@@ -254,13 +254,148 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   final o = orders[i];
                   return Card(
                     child: ListTile(
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: o.id))),
                       title: Text('#${o.incrementId}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: Text([if (o.createdAt != null) date.format(o.createdAt!), o.status].join(' · ')),
-                      trailing: Text(o.formattedGrandTotal, style: const TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: Text([
+                        if (o.createdAt != null) date.format(o.createdAt!),
+                        context.t('orderStatus.${o.status}') == 'orderStatus.${o.status}' ? o.status : context.t('orderStatus.${o.status}'),
+                      ].join(' · ')),
+                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Text(o.formattedGrandTotal, style: const TextStyle(fontWeight: FontWeight.bold)),
+                        const Icon(Icons.chevron_right),
+                      ]),
                     ),
                   );
                 },
               ),
+      ),
+    );
+  }
+}
+
+class OrderDetailScreen extends StatefulWidget {
+  const OrderDetailScreen({super.key, required this.orderId});
+
+  final int orderId;
+
+  @override
+  State<OrderDetailScreen> createState() => _OrderDetailScreenState();
+}
+
+class _OrderDetailScreenState extends State<OrderDetailScreen> {
+  late Future<OrderDetail> _future = context.read<AppState>().order(widget.orderId);
+
+  (Color, Color) _badge(String status) => switch (status) {
+        'delivered' => (const Color(0xFFDCFCE7), const Color(0xFF15803D)),
+        'shipped' => (const Color(0xFFDBEAFE), const Color(0xFF1D4ED8)),
+        'confirmed' => (const Color(0xFFE0E7FF), const Color(0xFF4338CA)),
+        'canceled' || 'refunded' => (const Color(0xFFFEE2E2), const Color(0xFFB91C1C)),
+        _ => (const Color(0xFFFEF3C7), const Color(0xFFB45309)),
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(context.t('orderDetail.title'))),
+      body: AsyncView<OrderDetail>(
+        future: _future,
+        onRetry: () => setState(() => _future = context.read<AppState>().order(widget.orderId)),
+        builder: (context, order) {
+          final (bg, fg) = _badge(order.status);
+          return RefreshIndicator(
+            onRefresh: () async {
+              final next = context.read<AppState>().order(widget.orderId);
+              setState(() => _future = next);
+              await next;
+            },
+            child: ListView(padding: const EdgeInsets.all(14), children: [
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Text('#${order.incrementId}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
+                        child: Text(order.statusLabel, style: TextStyle(color: fg, fontWeight: FontWeight.w600)),
+                      ),
+                    ]),
+                    const SizedBox(height: 14),
+                    for (final (i, step) in order.steps.indexed)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          CircleAvatar(
+                            radius: 14,
+                            backgroundColor: step.done ? Brand.navy : const Color(0xFFF4F4F5),
+                            child: step.done
+                                ? const Icon(Icons.check, size: 16, color: Colors.white)
+                                : Text('${i + 1}', style: const TextStyle(fontSize: 12, color: Brand.grey)),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(step.label,
+                                  style: TextStyle(fontWeight: FontWeight.w600, color: step.done ? null : Brand.grey)),
+                              if (step.date != null) Text(step.date!, style: const TextStyle(fontSize: 12, color: Brand.grey)),
+                            ]),
+                          ),
+                        ]),
+                      ),
+                    for (final s in order.shipments)
+                      Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(top: 4),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(10)),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(context.t('orderDetail.shipment'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                          if (s.carrier != null) Text('${context.t('orderDetail.carrier')}: ${s.carrier}'),
+                          if (s.trackNumber != null)
+                            SelectableText('${context.t('orderDetail.tracking')}: ${s.trackNumber}',
+                                style: const TextStyle(fontWeight: FontWeight.w600)),
+                          if (s.date != null) Text(s.date!, style: const TextStyle(fontSize: 12, color: Brand.grey)),
+                        ]),
+                      ),
+                  ]),
+                ),
+              ),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    for (final item in order.items)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Row(children: [
+                          Expanded(child: Text('${item.qty} × ${item.name}')),
+                          Text(item.formattedTotal),
+                        ]),
+                      ),
+                    const Divider(),
+                    Row(children: [
+                      Text(context.t('cart.total'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                      const Spacer(),
+                      Text(order.formattedGrandTotal, style: const TextStyle(fontWeight: FontWeight.bold)),
+                    ]),
+                    if (order.paymentTitle.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text('${context.t('orderDetail.payment')}: ${order.paymentTitle}', style: const TextStyle(color: Brand.grey)),
+                    ],
+                    if (order.shippingTitle.isNotEmpty)
+                      Text('${context.t('orderDetail.delivery')}: ${order.shippingTitle}', style: const TextStyle(color: Brand.grey)),
+                    if (order.note != null && order.note!.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text('${context.t('orderDetail.note')}: ${order.note}'),
+                    ],
+                  ]),
+                ),
+              ),
+            ]),
+          );
+        },
       ),
     );
   }

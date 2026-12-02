@@ -243,6 +243,12 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// One order with its status, timeline and tracking.
+  Future<OrderDetail> order(int id) async {
+    final data = await api.get('/harbouredge/orders/$id') as Map<String, dynamic>;
+    return OrderDetail.fromJson(data['data'] as Map<String, dynamic>);
+  }
+
   Future<Page<OrderSummary>> orders({int page = 1}) =>
       api.getPage('/shop/customer-orders', OrderSummary.fromJson, query: {'page': page, 'per_page': 20});
 

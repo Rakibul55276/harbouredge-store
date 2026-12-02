@@ -6,8 +6,7 @@
 
         <p
             class="mt-1 text-sm text-zinc-600"
-            style="white-space: pre-line;"
             dir="auto"
-        >{{ $customerNote }}</p>
+        >{!! nl2br(e($customerNote)) !!}</p>
     </div>
 @endif

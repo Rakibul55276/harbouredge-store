@@ -31,10 +31,6 @@ class CheckoutExtrasServiceProvider extends ServiceProvider
             $viewRenderEventManager->addTemplate('harbouredge.engage.order-note-field');
         });
 
-        Event::listen('bagisto.shop.customers.account.orders.view.before', function (ViewRenderEventManager $viewRenderEventManager) {
-            $viewRenderEventManager->addTemplate('harbouredge.engage.order-note-view');
-        });
-
         Event::listen('checkout.order.save.after', fn ($order) => app(OrderNotes::class)->attachToOrder($order));
 
         Event::listen('customer.registration.after', fn ($customer) => app(GuestAccountController::class)->attach($customer));

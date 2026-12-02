@@ -24,12 +24,14 @@ beforeEach(function () {
 it('sends the customer to the Moyasar payment page when the order is placed', function () {
     moyasarCart();
 
+    $ordersBefore = Order::count();
+
     postJson(route('shop.checkout.onepage.orders.store'))
         ->assertOk()
         ->assertJsonPath('data.redirect', true)
         ->assertJsonPath('data.redirect_url', route('moyasar.pay'));
 
-    expect(Order::count())->toBe(0);
+    expect(Order::count())->toBe($ordersBefore);
 });
 
 it('renders the payment form with the cart total in halalas', function () {

@@ -158,6 +158,15 @@ class AppState extends ChangeNotifier {
   Future<void> savePayment(String method) => api.post('/shop/checkout-payment-methods', {'paymentMethod': method});
 
   /// Places an order for bank transfer or cash on delivery. Returns the order number.
+  /// Optional note for the team, saved against the cart and copied onto the order when it is placed.
+  Future<void> saveOrderNote(String note) => api.post('/harbouredge/checkout/note', {'note': note.trim()});
+
+  /// Bank details to show after a bank-transfer order (null until entered in the admin).
+  Future<String?> bankDetails() async {
+    final data = await api.get('/harbouredge/bank-details') as Map<String, dynamic>;
+    return (data['data'] as Map<String, dynamic>?)?['details'] as String?;
+  }
+
   Future<String> placeOrder() async {
     final data = await api.post('/shop/checkout-orders') as Map<String, dynamic>;
     await _afterOrder();

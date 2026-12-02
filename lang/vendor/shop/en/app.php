@@ -2,6 +2,20 @@
 
 return [
     'harbouredge' => [
+        'order-note' => [
+            'label'       => 'Order notes',
+            'optional'    => '(optional)',
+            'placeholder' => 'Anything we should know? For example delivery time, site contact, or certificates you need.',
+            'saved'       => 'Note saved',
+            'not-saved'   => 'Could not save the note. Please try again.',
+            'yours'       => 'Your note',
+            'no-cart'     => 'Your cart is empty.',
+        ],
+        'guest-account' => [
+            'title'  => 'Track this order with an account',
+            'text'   => 'Create a free account in a few seconds to follow this order, download invoices and check out faster next time.',
+            'button' => 'Create my account',
+        ],
         'bank-transfer' => [
             'title' => 'Pay by bank transfer',
             'intro' => 'Please transfer :amount and write order number #:order as the payment reference.',

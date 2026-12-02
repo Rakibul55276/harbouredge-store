@@ -41,6 +41,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final _city = TextEditingController();
   final _postcode = TextEditingController();
   final _phone = TextEditingController();
+  final _note = TextEditingController();
   String? _region;
 
   int _step = 0;
@@ -113,6 +114,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final app = context.read<AppState>();
     final navigator = Navigator.of(context);
     await _run(() async {
+      await app.saveOrderNote(_note.text);
       await app.savePayment(_paymentMethod!);
       if (_paymentMethod == 'moyasar') {
         final settings = await app.moyasarCheckout();
@@ -121,7 +123,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       }
       final orderId = await app.placeOrder();
       navigator.pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => OrderSuccessScreen(orderId: orderId)),
+        MaterialPageRoute(
+          builder: (_) => OrderSuccessScreen(orderId: orderId, bankTransfer: _paymentMethod == 'moneytransfer'),
+        ),
         (route) => route.isFirst,
       );
     });
@@ -244,6 +248,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         .toList(),
                   ),
                 ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _note,
+                  maxLength: 500,
+                  minLines: 2,
+                  maxLines: 4,
+                  decoration: InputDecoration(
+                    labelText: context.t('checkout.note'),
+                    hintText: context.t('checkout.noteHint'),
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
                 if (app.cart != null) ...[const SizedBox(height: 8), CartTotals(app.cart!)],
                 const SizedBox(height: 10),
                 FilledButton(
@@ -362,25 +378,54 @@ class _MoyasarPaymentScreenState extends State<MoyasarPaymentScreen> {
 }
 
 class OrderSuccessScreen extends StatelessWidget {
-  const OrderSuccessScreen({super.key, required this.orderId});
+  const OrderSuccessScreen({super.key, required this.orderId, this.bankTransfer = false});
 
   final String orderId;
+
+  /// Shows the bank details to pay to when the order was placed with bank transfer.
+  final bool bankTransfer;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            const Icon(Icons.check_circle, color: Colors.green, size: 88),
-            const SizedBox(height: 16),
-            Text(context.t('success.title'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            Text(context.t('success.text', {'id': orderId}), textAlign: TextAlign.center),
-            const SizedBox(height: 24),
-            FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.t('success.continue'))),
-          ]),
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.check_circle, color: Colors.green, size: 88),
+              const SizedBox(height: 16),
+              Text(context.t('success.title'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Text(context.t('success.text', {'id': orderId}), textAlign: TextAlign.center),
+              if (bankTransfer)
+                FutureBuilder<String?>(
+                  future: context.read<AppState>().bankDetails(),
+                  builder: (context, snapshot) {
+                    final details = snapshot.data;
+                    if (details == null || details.trim().isEmpty) return const SizedBox.shrink();
+                    return Container(
+                      margin: const EdgeInsets.only(top: 20),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEFF6FF),
+                        border: Border.all(color: const Color(0xFFBFDBFE)),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(context.t('success.bankTitle'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 6),
+                        Text(context.t('success.bankIntro'), style: const TextStyle(color: Brand.grey)),
+                        const SizedBox(height: 10),
+                        SelectableText(details, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      ]),
+                    );
+                  },
+                ),
+              const SizedBox(height: 24),
+              FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.t('success.continue'))),
+            ]),
+          ),
         ),
       ),
     );

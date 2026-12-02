@@ -72,3 +72,11 @@ it('shows the bank details on the order confirmation page', function () {
         ->assertSee(trans('shop::app.harbouredge.bank-transfer.title'))
         ->assertDontSee('&lt;div', false);
 });
+
+it('gives the app the bank details', function () {
+    setBankDetails("Test Bank\nIBAN: sample");
+
+    $this->getJson('api/harbouredge/bank-details', appHeaders())
+        ->assertOk()
+        ->assertJsonPath('data.details', "Test Bank\nIBAN: sample");
+});

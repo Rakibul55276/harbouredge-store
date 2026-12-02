@@ -57,7 +57,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Event::listen('bagisto.shop.layout.content.after', function ($viewRenderEventManager) {
-            $viewRenderEventManager->addTemplate('harbouredge.engage.bank-details-success');
+            $viewRenderEventManager->addTemplate('harbouredge.engage.success-extras');
         });
 
         Event::listen('bagisto.shop.customers.account.orders.view.before', function ($viewRenderEventManager) {

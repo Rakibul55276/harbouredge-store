@@ -91,6 +91,11 @@ return [
 
     'components' => [
         'layouts' => [
+            'header' => [
+                'desktop' => ['bottom' => ['bagisto' => 'هاربر إيدج']],
+                'mobile'  => ['bagisto' => 'هاربر إيدج'],
+            ],
+
             'footer' => [
                 'footer-text'          => '© :current_year شركة هاربور إدج · السجل التجاري 7052965014 · الرقم الضريبي 314482276100003. جميع الحقوق محفوظة.',
                 'newsletter-text'      => 'احصل على عروض السلامة والمنتجات الجديدة',
@@ -99,10 +104,14 @@ return [
         ],
     ],
 
+    'checkout' => [
+        'cart' => ['index' => ['bagisto' => 'هاربر إيدج']],
+    ],
+
     'customers' => [
-        'login-form'      => ['show-password' => 'عرض كلمة المرور', 'footer' => '© :current_year شركة هاربر إيدج المحدودة. جميع الحقوق محفوظة.'],
-        'signup-form'     => ['footer' => '© :current_year شركة هاربر إيدج المحدودة. جميع الحقوق محفوظة.'],
-        'forgot-password' => ['footer' => '© :current_year شركة هاربر إيدج المحدودة. جميع الحقوق محفوظة.'],
-        'reset-password'  => ['footer' => '© :current_year شركة هاربر إيدج المحدودة. جميع الحقوق محفوظة.'],
+        'login-form'      => ['bagisto' => 'هاربر إيدج', 'show-password' => 'عرض كلمة المرور', 'footer' => '© :current_year شركة هاربر إيدج المحدودة. جميع الحقوق محفوظة.'],
+        'signup-form'     => ['bagisto' => 'هاربر إيدج', 'footer' => '© :current_year شركة هاربر إيدج المحدودة. جميع الحقوق محفوظة.'],
+        'forgot-password' => ['bagisto' => 'هاربر إيدج', 'footer' => '© :current_year شركة هاربر إيدج المحدودة. جميع الحقوق محفوظة.'],
+        'reset-password'  => ['bagisto' => 'هاربر إيدج', 'footer' => '© :current_year شركة هاربر إيدج المحدودة. جميع الحقوق محفوظة.'],
     ],
 ];

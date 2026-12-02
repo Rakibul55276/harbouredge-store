@@ -91,6 +91,11 @@ return [
 
     'components' => [
         'layouts' => [
+            'header' => [
+                'desktop' => ['bottom' => ['bagisto' => 'HarbourEdge']],
+                'mobile'  => ['bagisto' => 'HarbourEdge'],
+            ],
+
             'footer' => [
                 'footer-text'          => '© :current_year HARBOUR EDGE Company · CR 7052965014 · VAT 314482276100003. All rights reserved.',
                 'newsletter-text'      => 'Get safety offers and new arrivals',
@@ -99,10 +104,14 @@ return [
         ],
     ],
 
+    'checkout' => [
+        'cart' => ['index' => ['bagisto' => 'HarbourEdge']],
+    ],
+
     'customers' => [
-        'login-form'      => ['show-password' => 'Show Password', 'footer' => '© :current_year HarbourEdge Company Limited. All rights reserved.'],
-        'signup-form'     => ['footer' => '© :current_year HarbourEdge Company Limited. All rights reserved.'],
-        'forgot-password' => ['footer' => '© :current_year HarbourEdge Company Limited. All rights reserved.'],
-        'reset-password'  => ['footer' => '© :current_year HarbourEdge Company Limited. All rights reserved.'],
+        'login-form'      => ['bagisto' => 'HarbourEdge', 'show-password' => 'Show Password', 'footer' => '© :current_year HarbourEdge Company Limited. All rights reserved.'],
+        'signup-form'     => ['bagisto' => 'HarbourEdge', 'footer' => '© :current_year HarbourEdge Company Limited. All rights reserved.'],
+        'forgot-password' => ['bagisto' => 'HarbourEdge', 'footer' => '© :current_year HarbourEdge Company Limited. All rights reserved.'],
+        'reset-password'  => ['bagisto' => 'HarbourEdge', 'footer' => '© :current_year HarbourEdge Company Limited. All rights reserved.'],
     ],
 ];

@@ -1,10 +1,8 @@
 <?php
 
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
-use Webkul\BagistoApi\Models\GuestCartTokens;
-use Webkul\Checkout\Models\Cart;
 use Webkul\Customer\Models\Customer;
+use Webkul\Customer\Models\CustomerProxy;
 use Webkul\Sales\Models\Order;
 use Webkul\Shop\Tests\ShopTestCase;
 
@@ -19,32 +17,6 @@ beforeEach(function () {
         'payment_methods.moyasar.secret_key' => 'sk_test_dummy',
     ]);
 });
-
-/**
- * Headers the mobile app sends: the storefront key, and the cart or customer token if any.
- *
- * @return array<string, string>
- */
-function appHeaders(?string $token = null): array
-{
-    return array_filter([
-        'X-STOREFRONT-KEY' => 'pk_test_app',
-        'Accept' => 'application/json',
-        'Authorization' => $token ? 'Bearer '.$token : null,
-    ]);
-}
-
-/**
- * A guest API token for a cart.
- */
-function cartToken(Cart $cart): string
-{
-    $token = (string) Str::uuid();
-
-    GuestCartTokens::create(['token' => $token, 'cart_id' => $cart->id]);
-
-    return $token;
-}
 
 it('keeps the admin API and GraphQL switched off', function (string $path) {
     getJson($path)->assertNotFound();
@@ -218,4 +190,49 @@ it('turns a company customer cart into a quote', function () {
     getJson('/api/harbouredge/quotes', appHeaders($token))
         ->assertOk()
         ->assertJsonPath('meta.total', 1);
+});
+
+it('returns an empty cart after the app removes the last item', function () {
+    $cart = moyasarCart();
+
+    $token = cartToken($cart);
+
+    $item = $cart->items()->first();
+
+    postJson('api/shop/remove-cart-item', ['cartItemId' => $item->id], appHeaders($token))
+        ->assertSuccessful()
+        ->assertJsonPath('itemsCount', 0);
+
+    postJson('api/shop/cart', [], appHeaders($token))
+        ->assertOk()
+        ->assertJsonPath('id', $cart->id)
+        ->assertJsonPath('itemsCount', 0)
+        ->assertJsonPath('items', []);
+});
+
+it('still returns a cart with items in full', function () {
+    $cart = moyasarCart();
+
+    postJson('api/shop/cart', [], appHeaders(cartToken($cart)))
+        ->assertSuccessful()
+        ->assertJsonPath('id', $cart->id)
+        ->assertJsonCount(1, 'items');
+});
+
+it('lists the orders of a signed-in customer in the app', function () {
+    $customer = Customer::factory()->create();
+
+    $order = Order::factory()->create([
+        'customer_id' => $customer->id,
+        'customer_type' => (new (CustomerProxy::modelClass()))->getMorphClass(),
+        'customer_email' => $customer->email,
+        'is_guest' => 0,
+    ]);
+
+    Order::factory()->create(['customer_id' => null, 'customer_type' => null, 'is_guest' => 1]);
+
+    $response = getJson('api/shop/customer-orders?page=1&per_page=20', appHeaders($customer->createToken('app')->plainTextToken))
+        ->assertOk();
+
+    expect(collect($response->json())->pluck('id')->all())->toBe([$order->id]);
 });

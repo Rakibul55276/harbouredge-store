@@ -74,6 +74,10 @@ return [
             'stock' => [
                 'low' => 'متبقٍ :qty فقط في المخزون. اطلب الآن.',
             ],
+            'savings' => [
+                'item'  => 'توفّر :amount (:percent)',
+                'total' => 'إجمالي التوفير',
+            ],
             'recently-viewed' => [
                 'title' => 'شاهدتها مؤخراً',
             ],

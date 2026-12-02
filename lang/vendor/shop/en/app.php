@@ -74,6 +74,10 @@ return [
             'stock' => [
                 'low' => 'Only :qty left in stock. Order soon.',
             ],
+            'savings' => [
+                'item'  => 'You save :amount (:percent)',
+                'total' => 'You save',
+            ],
             'recently-viewed' => [
                 'title' => 'Recently viewed',
             ],

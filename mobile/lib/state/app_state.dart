@@ -26,6 +26,7 @@ class AppState extends ChangeNotifier {
   String? _customerToken;
   Customer? customer;
   Cart? cart;
+  CartSavings? savings;
   bool ready = false;
 
   bool get signedIn => _customerToken != null;
@@ -89,6 +90,7 @@ class AppState extends ChangeNotifier {
     }
     try {
       cart = Cart.fromJson(await api.post('/shop/cart') as Map<String, dynamic>);
+      await _loadSavings();
     } on ApiException catch (e) {
       if (e.status == 404 || e.status == 401) {
         cart = null;
@@ -98,6 +100,20 @@ class AppState extends ChangeNotifier {
       }
     }
     notifyListeners();
+  }
+
+  /// Sale savings are extra information: a failure here never blocks the cart.
+  Future<void> _loadSavings() async {
+    if (cart == null || cart!.isEmpty) {
+      savings = null;
+      return;
+    }
+    try {
+      final data = await api.get('/harbouredge/cart/savings') as Map<String, dynamic>;
+      savings = CartSavings.fromJson(data['data'] as Map<String, dynamic>);
+    } catch (_) {
+      savings = null;
+    }
   }
 
   Future<void> _ensureCart() async {

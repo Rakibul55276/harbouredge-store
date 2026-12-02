@@ -128,6 +128,40 @@ class CartItem {
   }
 }
 
+/// What the customer saves on sale-priced items, per cart item and in total.
+class CartSavings {
+  CartSavings({required this.items, required this.total, required this.formattedTotal});
+
+  final Map<int, ItemSaving> items;
+  final double total;
+  final String formattedTotal;
+
+  factory CartSavings.fromJson(Map<String, dynamic> j) {
+    final raw = j['items'];
+    final items = <int, ItemSaving>{};
+    if (raw is Map) {
+      raw.forEach((key, value) {
+        if (value is Map<String, dynamic>) items[_i(key)] = ItemSaving.fromJson(value);
+      });
+    }
+    return CartSavings(items: items, total: _d(j['total']), formattedTotal: _s(j['formatted_total']));
+  }
+}
+
+class ItemSaving {
+  ItemSaving({required this.formattedRegularPrice, required this.formattedSaving, required this.percent});
+
+  final String formattedRegularPrice;
+  final String formattedSaving;
+  final int percent;
+
+  factory ItemSaving.fromJson(Map<String, dynamic> j) => ItemSaving(
+        formattedRegularPrice: _s(j['formatted_regular_price']),
+        formattedSaving: _s(j['formatted_saving']),
+        percent: _i(j['percent']),
+      );
+}
+
 class Cart {
   Cart({
     required this.id,

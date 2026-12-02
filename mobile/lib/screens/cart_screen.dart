@@ -117,6 +117,25 @@ class _CartLine extends StatelessWidget {
               Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 4),
               Text(item.formattedPrice, style: const TextStyle(color: Brand.grey)),
+              if (context.watch<AppState>().savings?.items[item.id] case final saving?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    Text(saving.formattedRegularPrice,
+                        style: const TextStyle(color: Brand.grey, decoration: TextDecoration.lineThrough)),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(20)),
+                      child: Text(
+                        context
+                            .t('cart.itemSaving')
+                            .replaceAll('{amount}', saving.formattedSaving)
+                            .replaceAll('{percent}', '${saving.percent}'),
+                        style: const TextStyle(color: Color(0xFF15803D), fontWeight: FontWeight.w600, fontSize: 12),
+                      ),
+                    ),
+                  ]),
+                ),
               Row(children: [
                 IconButton(
                   onPressed: busy
@@ -169,6 +188,19 @@ class CartTotals extends StatelessWidget {
           row(context.t('cart.vat'), cart.formattedTax),
           const Divider(),
           row(context.t('cart.total'), cart.formattedGrandTotal, bold: true),
+          if (context.watch<AppState>().savings case final savings? when savings.total > 0)
+            Container(
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(color: const Color(0xFFF0FDF4), borderRadius: BorderRadius.circular(8)),
+              child: Row(children: [
+                Text(context.t('cart.youSave'),
+                    style: const TextStyle(color: Color(0xFF15803D), fontWeight: FontWeight.bold)),
+                const Spacer(),
+                Text(savings.formattedTotal,
+                    style: const TextStyle(color: Color(0xFF15803D), fontWeight: FontWeight.bold)),
+              ]),
+            ),
         ]),
       ),
     );

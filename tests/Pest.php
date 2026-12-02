@@ -2,7 +2,9 @@
 
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Webkul\Admin\Tests\AdminTestCase;
+use Webkul\BagistoApi\Models\GuestCartTokens;
 use Webkul\Checkout\Models\Cart;
 use Webkul\Checkout\Models\CartAddress;
 use Webkul\Checkout\Models\CartItem;
@@ -177,4 +179,30 @@ function fakeMoyasarPayment(Cart $cart, string $status = 'paid', ?int $amount = 
         ]),
         'api.moyasar.com/v1/payments/pay_test_1/refund' => Http::response(['id' => 'pay_test_1', 'status' => 'refunded']),
     ]);
+}
+
+/**
+ * Headers the mobile app sends: the storefront key, and the cart or customer token if any.
+ *
+ * @return array<string, string>
+ */
+function appHeaders(?string $token = null): array
+{
+    return array_filter([
+        'X-STOREFRONT-KEY' => 'pk_test_app',
+        'Accept' => 'application/json',
+        'Authorization' => $token ? 'Bearer '.$token : null,
+    ]);
+}
+
+/**
+ * A guest API token for a cart.
+ */
+function cartToken(Cart $cart): string
+{
+    $token = (string) Str::uuid();
+
+    GuestCartTokens::create(['token' => $token, 'cart_id' => $cart->id]);
+
+    return $token;
 }

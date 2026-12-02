@@ -4,6 +4,7 @@ use ApiPlatform\Laravel\ApiPlatformDeferredProvider;
 use ApiPlatform\Laravel\ApiPlatformProvider;
 use ApiPlatform\Laravel\Eloquent\ApiPlatformEventProvider;
 use App\Http\Middleware\EncryptCookies;
+use App\Http\Middleware\AnswerEmptyApiCart;
 use App\Http\Middleware\RestrictApi;
 use App\Http\Middleware\ShareApiCart;
 use App\Shipping\Saudi\ValidateApiAddresses;
@@ -44,6 +45,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(ValidateApiAddresses::class);
 
         $middleware->append(ShareApiCart::class);
+
+        $middleware->append(AnswerEmptyApiCart::class);
 
         $middleware->append(SecureHeaders::class);
         $middleware->append(CanInstall::class);

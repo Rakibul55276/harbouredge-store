@@ -56,6 +56,8 @@
                 this.load();
 
                 this.$emitter.on('update-mini-cart', () => this.load());
+
+                this.$emitter.on('add-flash', () => this.load());
             },
 
             methods: {

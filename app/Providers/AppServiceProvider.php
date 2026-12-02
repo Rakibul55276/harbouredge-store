@@ -56,6 +56,14 @@ class AppServiceProvider extends ServiceProvider
             $viewRenderEventManager->addTemplate('harbouredge.cart-extras');
         });
 
+        Event::listen('bagisto.shop.layout.content.after', function ($viewRenderEventManager) {
+            $viewRenderEventManager->addTemplate('harbouredge.engage.bank-details-success');
+        });
+
+        Event::listen('bagisto.shop.customers.account.orders.view.before', function ($viewRenderEventManager) {
+            $viewRenderEventManager->addTemplate('harbouredge.engage.bank-details');
+        });
+
         Event::listen('bagisto.shop.layout.body.after', function ($viewRenderEventManager) {
             $viewRenderEventManager->addTemplate('harbouredge.engage.whatsapp-button');
         });

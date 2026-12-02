@@ -13,6 +13,17 @@ return [
         ],
     ],
 
+    'configuration' => [
+        'index' => [
+            'sales' => [
+                'payment-methods' => [
+                    'mailing-address' => 'Bank details shown to customers (bank, account name, IBAN)',
+                    'money-transfer'  => 'Bank Transfer',
+                ],
+            ],
+        ],
+    ],
+
     'harbouredge' => [
         'sku' => [
             'category' => 'Category (sets the SKU)',

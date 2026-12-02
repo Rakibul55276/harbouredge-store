@@ -43,12 +43,12 @@ class HarbourEdgePaymentSeeder extends Seeder
         $titles = [
             'en' => [
                 'moyasar' => ['Card, mada, Apple Pay or STC Pay', 'Pay securely with mada, Visa, Mastercard, Apple Pay or STC Pay.'],
-                'moneytransfer' => ['Bank Transfer', 'For company and bulk orders. Our bank details are sent with your order confirmation.'],
+                'moneytransfer' => ['Bank Transfer', 'For company and bulk orders. Our bank details are shown as soon as you place the order.'],
                 'cashondelivery' => ['Cash on Delivery', 'Pay in cash or by card when your order is delivered.'],
             ],
             'ar' => [
                 'moyasar' => ['بطاقة مدى أو Apple Pay أو STC Pay', 'ادفع بأمان عبر مدى أو فيزا أو ماستركارد أو Apple Pay أو STC Pay.'],
-                'moneytransfer' => ['تحويل بنكي', 'لطلبات الشركات والكميات الكبيرة. نرسل بياناتنا البنكية مع تأكيد الطلب.'],
+                'moneytransfer' => ['تحويل بنكي', 'لطلبات الشركات والكميات الكبيرة. تظهر بياناتنا البنكية فور إتمام الطلب.'],
                 'cashondelivery' => ['الدفع عند الاستلام', 'ادفع نقداً أو بالبطاقة عند استلام طلبك.'],
             ],
         ];

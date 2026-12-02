@@ -13,6 +13,17 @@ return [
         ],
     ],
 
+    'configuration' => [
+        'index' => [
+            'sales' => [
+                'payment-methods' => [
+                    'mailing-address' => 'البيانات البنكية التي تظهر للعملاء (البنك، اسم الحساب، الآيبان)',
+                    'money-transfer'  => 'تحويل بنكي',
+                ],
+            ],
+        ],
+    ],
+
     'harbouredge' => [
         'sku' => [
             'category' => 'القسم (يحدد رمز المنتج)',

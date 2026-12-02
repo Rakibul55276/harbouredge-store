@@ -2,6 +2,11 @@
 
 return [
     'harbouredge' => [
+        'bank-transfer' => [
+            'title' => 'Pay by bank transfer',
+            'intro' => 'Please transfer :amount and write order number #:order as the payment reference.',
+            'after' => 'We prepare your order as soon as the transfer reaches our account. Questions? Chat with us on WhatsApp.',
+        ],
         'shipping' => [
             'delivery-description' => 'Delivery to :region in :days working days',
             'only-saudi'           => 'We currently deliver within Saudi Arabia only.',

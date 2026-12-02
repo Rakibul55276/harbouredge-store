@@ -1,7 +1,7 @@
 <?php
 
 use App\Catalog\CatalogServiceProvider;
-use App\Checkout\CartSavingsServiceProvider;
+use App\Checkout\CheckoutExtrasServiceProvider;
 use App\Payment\Moyasar\MoyasarServiceProvider;
 use App\Providers\AppServiceProvider;
 use App\Quotes\QuoteApiServiceProvider;
@@ -105,7 +105,7 @@ return [
     SaudiShippingServiceProvider::class,
     QuoteApiServiceProvider::class,
     CatalogServiceProvider::class,
-    CartSavingsServiceProvider::class,
+    CheckoutExtrasServiceProvider::class,
 
     /*
      * B2B Suite queries the store config while booting, so it is only loaded once the base store

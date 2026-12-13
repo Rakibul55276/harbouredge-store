@@ -15,7 +15,7 @@ class AppConfig {
   static const String applePayMerchantId = String.fromEnvironment('APPLE_PAY_MERCHANT_ID');
 
   /// Store contact details shown in the app.
-  static const String phone = '+966572753118';
-  static const String whatsapp = '966572753118';
+  static const String phone = '+966572630756';
+  static const String whatsapp = '966572630756';
   static const String email = 'info@harbouredgesa.com';
 }

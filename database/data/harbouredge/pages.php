@@ -6,8 +6,8 @@
  */
 
 $company = [
-    'en' => 'HARBOUR EDGE Company (Harbour Edge Company Limited), Building 7830, Al Usul Street, Al Safat District, Jubail 35514, Saudi Arabia. CR / Unified No. 7052965014, VAT No. 314482276100003. Email: info@harbouredgesa.com, Phone: +966 57 275 3118.',
-    'ar' => 'شركة هاربور إدج (شركة هاربر إيدج المحدودة)، مبنى 7830، شارع الأصول، حي الصفاة، الجبيل 35514، المملكة العربية السعودية. السجل التجاري / الرقم الموحد 7052965014، الرقم الضريبي 314482276100003. البريد الإلكتروني: info@harbouredgesa.com، الهاتف: ‎+966 57 275 3118.',
+    'en' => 'HARBOUR EDGE Company (Harbour Edge Company Limited), Building 7830, Al Usul Street, Al Safat District, Jubail 35514, Saudi Arabia. CR / Unified No. 7052965014, VAT No. 314482276100003. Email: info@harbouredgesa.com, Phone: +966 57 263 0756.',
+    'ar' => 'شركة هاربور إدج (شركة هاربر إيدج المحدودة)، مبنى 7830، شارع الأصول، حي الصفاة، الجبيل 35514، المملكة العربية السعودية. السجل التجاري / الرقم الموحد 7052965014، الرقم الضريبي 314482276100003. البريد الإلكتروني: info@harbouredgesa.com، الهاتف: ‎+966 57 263 0756.',
 ];
 
 $wrap = fn (string $html) => '<div class="static-container"><div class="mb-5 he-page">'.$html.'</div></div>';
@@ -48,8 +48,8 @@ return [
     'terms-of-use' => 'terms-conditions',
 
     'customer-service' => [
-        'en' => ['Customer Service', $wrap('<h2>Customer Service</h2><p>We are here to help with orders, quotations, company accounts and product questions.</p><ul><li>Email: <a href="mailto:info@harbouredgesa.com">info@harbouredgesa.com</a></li><li>Phone / WhatsApp: <a href="tel:+966572753118">+966 57 275 3118</a></li><li>Hours: Sunday to Thursday, 8:00 am – 5:00 pm</li><li>Warehouse: Building 7830, Al Usul Street, Al Safat District, Jubail 35514</li></ul>')],
-        'ar' => ['خدمة العملاء', $wrap('<h2>خدمة العملاء</h2><p>نحن هنا لمساعدتك في الطلبات وعروض الأسعار وحسابات الشركات واستفسارات المنتجات.</p><ul><li>البريد الإلكتروني: <a href="mailto:info@harbouredgesa.com">info@harbouredgesa.com</a></li><li>الهاتف / واتساب: <a href="tel:+966572753118">‎+966 57 275 3118</a></li><li>ساعات العمل: من الأحد إلى الخميس، 8:00 صباحاً – 5:00 مساءً</li><li>المستودع: مبنى 7830، شارع الأصول، حي الصفاة، الجبيل 35514</li></ul>')],
+        'en' => ['Customer Service', $wrap('<h2>Customer Service</h2><p>We are here to help with orders, quotations, company accounts and product questions.</p><ul><li>Email: <a href="mailto:info@harbouredgesa.com">info@harbouredgesa.com</a></li><li>Phone / WhatsApp: <a href="tel:+966572630756">+966 57 263 0756</a></li><li>Hours: Sunday to Thursday, 8:00 am – 5:00 pm</li><li>Warehouse: Building 7830, Al Usul Street, Al Safat District, Jubail 35514</li></ul>')],
+        'ar' => ['خدمة العملاء', $wrap('<h2>خدمة العملاء</h2><p>نحن هنا لمساعدتك في الطلبات وعروض الأسعار وحسابات الشركات واستفسارات المنتجات.</p><ul><li>البريد الإلكتروني: <a href="mailto:info@harbouredgesa.com">info@harbouredgesa.com</a></li><li>الهاتف / واتساب: <a href="tel:+966572630756">‎+966 57 263 0756</a></li><li>ساعات العمل: من الأحد إلى الخميس، 8:00 صباحاً – 5:00 مساءً</li><li>المستودع: مبنى 7830، شارع الأصول، حي الصفاة، الجبيل 35514</li></ul>')],
     ],
 
     'whats-new' => [

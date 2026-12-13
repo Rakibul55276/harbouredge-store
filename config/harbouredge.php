@@ -9,7 +9,7 @@ return [
     | International number without "+" or spaces, used by the chat button on every storefront page.
     |
     */
-    'whatsapp' => env('HARBOUREDGE_WHATSAPP', '966572753118'),
+    'whatsapp' => env('HARBOUREDGE_WHATSAPP', '966572630756'),
 
     /*
     |--------------------------------------------------------------------------

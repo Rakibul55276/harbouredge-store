@@ -110,7 +110,7 @@ it('shows the WhatsApp button and recently viewed list on a product page', funct
     get(route('shop.product_or_category.index', $product->url_key))
         ->assertOk()
         ->assertSee('id="he-whatsapp"', false)
-        ->assertSee('https://wa.me/966572753118', false)
+        ->assertSee('https://wa.me/966572630756', false)
         ->assertSee('v-recently-viewed', false)
         ->assertSee(trans('shop::app.harbouredge.engage.whatsapp.button'));
 });

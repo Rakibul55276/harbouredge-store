@@ -8,7 +8,7 @@ import 'screens/cart_screen.dart';
 import 'screens/catalog_screens.dart';
 import 'state/app_state.dart';
 import 'theme.dart';
-import 'widgets/whatsapp.dart';
+import 'widgets/common.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,48 +32,105 @@ class HarbourEdgeApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: app.ready ? const HomeShell() : const Scaffold(body: Center(child: CircularProgressIndicator())),
+      home: app.ready ? const HomeShell() : const _Splash(),
     );
   }
 }
 
-/// Bottom navigation: home, categories, cart, account.
-class HomeShell extends StatefulWidget {
+/// Bottom navigation: home, categories, saved, cart, account, with a floating cart bar.
+class HomeShell extends StatelessWidget {
   const HomeShell({super.key});
 
   @override
-  State<HomeShell> createState() => _HomeShellState();
-}
-
-class _HomeShellState extends State<HomeShell> {
-  int _tab = 0;
-
-  @override
   Widget build(BuildContext context) {
-    final count = context.watch<AppState>().cartCount;
-    final pages = [
-      const HomeScreen(),
-      const CategoriesScreen(),
-      CartScreen(onShop: () => setState(() => _tab = 0)),
-      const AccountScreen(),
-    ];
-    return Scaffold(
-      body: IndexedStack(index: _tab, children: pages),
-      floatingActionButton: _tab < 2 ? const WhatsAppButton() : null,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        indicatorColor: Brand.amberSoft,
-        destinations: [
-          NavigationDestination(icon: const Icon(Icons.home_outlined), label: context.t('nav.home')),
-          NavigationDestination(icon: const Icon(Icons.grid_view_outlined), label: context.t('nav.categories')),
-          NavigationDestination(
-            icon: Badge(isLabelVisible: count > 0, label: Text('$count'), child: const Icon(Icons.shopping_cart_outlined)),
-            label: context.t('nav.cart'),
-          ),
-          NavigationDestination(icon: const Icon(Icons.person_outline), label: context.t('nav.account')),
-        ],
+    final app = context.watch<AppState>();
+    final count = app.cartCount;
+    return ValueListenableBuilder<int>(
+      valueListenable: shellTab,
+      builder: (context, tab, _) => PopScope(
+        canPop: tab == 0,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) shellTab.value = 0;
+        },
+        child: Scaffold(
+          body: IndexedStack(index: tab, children: [
+            const HomeScreen(),
+            const CategoriesScreen(),
+            const FavouritesScreen(),
+            CartScreen(onShop: () => shellTab.value = 0),
+            const AccountScreen(),
+          ]),
+          bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (tab != 3) CartBar(onTap: () => shellTab.value = 3),
+            NavigationBar(
+              selectedIndex: tab,
+              onDestinationSelected: (i) => shellTab.value = i,
+              destinations: [
+                NavigationDestination(
+                  icon: const Icon(Icons.home_outlined),
+                  selectedIcon: const Icon(Icons.home_rounded),
+                  label: context.t('nav.home'),
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.grid_view_outlined),
+                  selectedIcon: const Icon(Icons.grid_view_rounded),
+                  label: context.t('nav.categories'),
+                ),
+                NavigationDestination(
+                  icon: Badge(
+                    isLabelVisible: app.favourites.isNotEmpty,
+                    smallSize: 8,
+                    backgroundColor: Brand.sale,
+                    child: const Icon(Icons.favorite_border_rounded),
+                  ),
+                  selectedIcon: const Icon(Icons.favorite_rounded),
+                  label: context.t('nav.saved'),
+                ),
+                NavigationDestination(
+                  icon: Badge(
+                    isLabelVisible: count > 0,
+                    backgroundColor: Brand.amber,
+                    textColor: Brand.navy,
+                    label: Text('$count'),
+                    child: const Icon(Icons.shopping_bag_outlined),
+                  ),
+                  selectedIcon: Badge(
+                    isLabelVisible: count > 0,
+                    backgroundColor: Brand.amber,
+                    textColor: Brand.navy,
+                    label: Text('$count'),
+                    child: const Icon(Icons.shopping_bag_rounded),
+                  ),
+                  label: context.t('nav.cart'),
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.person_outline_rounded),
+                  selectedIcon: const Icon(Icons.person_rounded),
+                  label: context.t('nav.account'),
+                ),
+              ],
+            ),
+          ]),
+        ),
       ),
     );
   }
+}
+
+class _Splash extends StatelessWidget {
+  const _Splash();
+
+  @override
+  Widget build(BuildContext context) => const Scaffold(
+        backgroundColor: Brand.amber,
+        body: Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.shield_rounded, size: 72, color: Brand.navy),
+            SizedBox(height: 12),
+            Text('HarbourEdge', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Brand.navy)),
+            SizedBox(height: 24),
+            SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.6, color: Brand.navy)),
+          ]),
+        ),
+      );
 }

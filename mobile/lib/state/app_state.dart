@@ -37,6 +37,7 @@ class AppState extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     locale = prefs.getString(_localeKey) ?? (PlatformDispatcher.instance.locale.languageCode == 'ar' ? 'ar' : 'en');
     api.locale = locale;
+    await _loadLocalLists(prefs);
     _guestToken = await _storage.read(key: _guestKey);
     _customerToken = await _storage.read(key: _customerKey);
     _applyToken();
@@ -60,6 +61,87 @@ class AppState extends ChangeNotifier {
     (await SharedPreferences.getInstance()).setString(_localeKey, value);
     notifyListeners();
   }
+
+  // ---------------------------------------------------------------- favourites and recent searches (on this phone)
+
+  static const _favouritesKey = 'favourites';
+  static const _searchesKey = 'recent_searches';
+
+  List<int> favourites = [];
+  List<String> recentSearches = [];
+
+  bool isFavourite(int productId) => favourites.contains(productId);
+
+  Future<void> _loadLocalLists(SharedPreferences prefs) async {
+    favourites = (prefs.getStringList(_favouritesKey) ?? const []).map(int.tryParse).whereType<int>().toList();
+    recentSearches = prefs.getStringList(_searchesKey) ?? [];
+  }
+
+  Future<void> toggleFavourite(int productId) async {
+    isFavourite(productId) ? favourites.remove(productId) : favourites.insert(0, productId);
+    notifyListeners();
+    (await SharedPreferences.getInstance()).setStringList(_favouritesKey, favourites.map((e) => '$e').toList());
+  }
+
+  Future<void> addRecentSearch(String query) async {
+    final q = query.trim();
+    if (q.isEmpty) return;
+    recentSearches
+      ..removeWhere((e) => e.toLowerCase() == q.toLowerCase())
+      ..insert(0, q);
+    if (recentSearches.length > 8) recentSearches = recentSearches.sublist(0, 8);
+    notifyListeners();
+    (await SharedPreferences.getInstance()).setStringList(_searchesKey, recentSearches);
+  }
+
+  Future<void> clearRecentSearches() async {
+    recentSearches = [];
+    notifyListeners();
+    (await SharedPreferences.getInstance()).remove(_searchesKey);
+  }
+
+  /// Saved products, fetched fresh so prices are current (unavailable ones are skipped).
+  Future<List<Product>> favouriteProducts() async {
+    final results = await Future.wait(favourites.map((id) => product(id).then<Product?>((p) => p).catchError((_) => null)));
+    return results.whereType<Product>().toList();
+  }
+
+  // ---------------------------------------------------------------- quick add from product cards
+
+  /// The cart line for a product, if it is in the cart.
+  CartItem? cartItemFor(int productId) {
+    for (final item in cart?.items ?? const <CartItem>[]) {
+      if (item.productId == productId) return item;
+    }
+    return null;
+  }
+
+  int qtyInCart(int productId) => cartItemFor(productId)?.quantity ?? 0;
+
+  /// Product ids with a cart change in flight, so their buttons can show progress.
+  final Set<int> busyProducts = {};
+
+  Future<void> _withBusy(int productId, Future<void> Function() action) async {
+    busyProducts.add(productId);
+    notifyListeners();
+    try {
+      await action();
+    } finally {
+      busyProducts.remove(productId);
+      notifyListeners();
+    }
+  }
+
+  Future<void> increment(int productId) => _withBusy(productId, () async {
+        final line = cartItemFor(productId);
+        line == null ? await addToCart(productId, 1) : await updateItem(line.id, line.quantity + 1);
+      });
+
+  Future<void> decrement(int productId) => _withBusy(productId, () async {
+        final line = cartItemFor(productId);
+        if (line == null) return;
+        line.quantity > 1 ? await updateItem(line.id, line.quantity - 1) : await removeItem(line.id);
+      });
 
   // ---------------------------------------------------------------- catalogue
 

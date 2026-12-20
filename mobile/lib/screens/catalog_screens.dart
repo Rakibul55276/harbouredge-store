@@ -284,7 +284,7 @@ class _HomeBody extends StatelessWidget {
         SectionHeader(context.t('home.deals'),
             subtitle: context.t('home.deals.sub'),
             onSeeAll: () => openProducts(context, title: context.tr('home.deals'), saleOnly: true)),
-        _ProductRail(deals),
+        _ProductRail(deals, autoScroll: true),
       ],
       if (featured.isNotEmpty) ...[
         SectionHeader(context.t('home.featured'), onSeeAll: () => openProducts(context, title: context.tr('home.featured'))),
@@ -504,20 +504,77 @@ class _CategoryStrip extends StatelessWidget {
   }
 }
 
-class _ProductRail extends StatelessWidget {
-  const _ProductRail(this.products);
+/// Horizontal product list. With [autoScroll] it moves on by one card every few seconds,
+/// returns to the start after the last card, and holds still while the customer touches it,
+/// while the screen is hidden, or when the device asks for reduced motion.
+class _ProductRail extends StatefulWidget {
+  const _ProductRail(this.products, {this.autoScroll = false});
 
   final List<Product> products;
+  final bool autoScroll;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-        height: 262,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          itemCount: products.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 12),
-          itemBuilder: (_, i) => ProductCard(products[i], width: 168, onTap: () => openProduct(context, products[i])),
+  State<_ProductRail> createState() => _ProductRailState();
+}
+
+class _ProductRailState extends State<_ProductRail> {
+  static const _cardWidth = 168.0;
+  static const _gap = 12.0;
+  static const _interval = Duration(seconds: 3);
+  static const _resumeAfter = Duration(seconds: 6);
+
+  final _controller = ScrollController();
+  Timer? _timer;
+  DateTime _pausedUntil = DateTime.fromMillisecondsSinceEpoch(0);
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.autoScroll) _timer = Timer.periodic(_interval, (_) => _advance());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _pause() => _pausedUntil = DateTime.now().add(_resumeAfter);
+
+  void _advance() {
+    if (!mounted || !_controller.hasClients || widget.products.length < 2) return;
+    if (DateTime.now().isBefore(_pausedUntil)) return;
+    if (MediaQuery.of(context).disableAnimations || !TickerMode.valuesOf(context).enabled) return;
+    final position = _controller.position;
+    if (position.isScrollingNotifier.value || position.maxScrollExtent <= 0) return;
+    final atEnd = position.pixels >= position.maxScrollExtent - 1;
+    final target = atEnd ? 0.0 : (position.pixels + _cardWidth + _gap).clamp(0.0, position.maxScrollExtent);
+    _controller.animateTo(
+      target,
+      duration: Duration(milliseconds: atEnd ? 900 : 600),
+      curve: Curves.easeInOutCubic,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+        onPointerDown: (_) => _pause(),
+        onPointerUp: (_) => _pause(),
+        child: SizedBox(
+          height: 262,
+          child: ListView.separated(
+            controller: _controller,
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            itemCount: widget.products.length,
+            separatorBuilder: (_, _) => const SizedBox(width: _gap),
+            itemBuilder: (_, i) => ProductCard(
+              widget.products[i],
+              width: _cardWidth,
+              onTap: () => openProduct(context, widget.products[i]),
+            ),
+          ),
         ),
       );
 }

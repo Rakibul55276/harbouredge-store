@@ -48,4 +48,13 @@ void main() {
     expect(app.cartItemFor(8)?.id, 12);
     expect(app.qtyInCart(99), 0);
   });
+
+  test('categories read the admin logo and banner', () {
+    final c = Category.fromJson({'id': 3, 'name': 'Gloves', 'logo_url': 'https://x/l.jpg', 'banner_url': '', 'children': []});
+    expect(c.logoUrl, 'https://x/l.jpg');
+    expect(c.bannerUrl, isNull);
+    expect(c.imageUrl, 'https://x/l.jpg');
+    expect(Category.fromJson({'id': 4, 'name': 'Eye', 'bannerUrl': 'https://x/b.jpg'}).imageUrl, 'https://x/b.jpg');
+    expect(Category.fromJson({'id': 5, 'name': 'Ear'}).imageUrl, isNull);
+  });
 }

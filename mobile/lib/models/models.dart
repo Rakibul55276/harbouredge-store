@@ -15,15 +15,31 @@ String plainText(String html) => html
     .trim();
 
 class Category {
-  Category({required this.id, required this.name, this.children = const []});
+  Category({required this.id, required this.name, this.children = const [], this.logoUrl, this.bannerUrl});
 
   final int id;
   final String name;
   final List<Category> children;
 
+  /// Category logo uploaded in the store admin (null when none).
+  final String? logoUrl;
+
+  /// Category banner uploaded in the store admin (null when none).
+  final String? bannerUrl;
+
+  /// Best photo for a tile: the logo, else the banner.
+  String? get imageUrl => logoUrl ?? bannerUrl;
+
+  static String? _img(dynamic v) {
+    final s = v == null ? '' : '$v'.trim();
+    return s.isEmpty ? null : s;
+  }
+
   factory Category.fromJson(Map<String, dynamic> j) => Category(
         id: _i(j['id']),
         name: _s((j['translation'] as Map?)?['name'] ?? j['name']),
+        logoUrl: _img(j['logoUrl'] ?? j['logo_url']),
+        bannerUrl: _img(j['bannerUrl'] ?? j['banner_url']),
         children: ((j['children'] as List?) ?? const [])
             .whereType<Map<String, dynamic>>()
             .map(Category.fromJson)

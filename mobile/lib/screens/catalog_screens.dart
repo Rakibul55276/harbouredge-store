@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -483,11 +484,12 @@ class _CategoryStrip extends StatelessWidget {
                 Container(
                   width: 68,
                   height: 68,
+                  clipBehavior: Clip.antiAlias,
                   decoration: BoxDecoration(
                     color: Brand.tileColors[i % Brand.tileColors.length],
                     borderRadius: BorderRadius.circular(22),
                   ),
-                  child: Icon(categoryIcon(c.name), color: Brand.navy, size: 32),
+                  child: CategoryThumb(c, iconSize: 32),
                 ),
                 const SizedBox(height: 7),
                 Text(c.name,
@@ -720,6 +722,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           itemCount: categories.length,
           itemBuilder: (_, i) {
             final c = categories[i];
+            if (c.imageUrl != null) return _PhotoCategoryTile(c);
             return Material(
               color: Brand.tileColors[i % Brand.tileColors.length],
               borderRadius: BorderRadius.circular(22),
@@ -752,6 +755,77 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+/// Category photo from the store admin, or a matching icon when none is uploaded.
+class CategoryThumb extends StatelessWidget {
+  const CategoryThumb(this.category, {super.key, this.iconSize = 28});
+
+  final Category category;
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = Center(child: Icon(categoryIcon(category.name), color: Brand.navy, size: iconSize));
+    final url = category.imageUrl;
+    if (url == null) return icon;
+    return SizedBox.expand(
+      child: CachedNetworkImage(
+        imageUrl: url,
+        fit: BoxFit.cover,
+        fadeInDuration: const Duration(milliseconds: 200),
+        placeholder: (_, _) => icon,
+        errorWidget: (_, _, _) => icon,
+      ),
+    );
+  }
+}
+
+/// Categories-tab tile for a category with an uploaded photo: full photo with the name on a dark fade.
+class _PhotoCategoryTile extends StatelessWidget {
+  const _PhotoCategoryTile(this.category);
+
+  final Category category;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Brand.surface,
+      borderRadius: BorderRadius.circular(22),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => openProducts(context, title: category.name, categoryId: category.id),
+        child: Stack(fit: StackFit.expand, children: [
+          CachedNetworkImage(
+            imageUrl: category.bannerUrl ?? category.logoUrl!,
+            fit: BoxFit.cover,
+            placeholder: (_, _) => const ColoredBox(color: Color(0xFFE6EAF0)),
+            errorWidget: (_, _, _) => Center(child: Icon(categoryIcon(category.name), size: 40, color: Brand.navy)),
+          ),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0x00000000), Color(0x00000000), Color(0xB3000000)],
+              ),
+            ),
+          ),
+          PositionedDirectional(
+            start: 14,
+            end: 14,
+            bottom: 12,
+            child: Text(
+              category.name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15, height: 1.15),
+            ),
+          ),
+        ]),
       ),
     );
   }
@@ -1047,9 +1121,11 @@ class _SearchScreenState extends State<SearchScreen> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: Container(
-                padding: const EdgeInsets.all(9),
+                width: 42,
+                height: 42,
+                clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(color: Brand.tileColors[i % Brand.tileColors.length], borderRadius: BorderRadius.circular(12)),
-                child: Icon(categoryIcon(c.name), color: Brand.navy, size: 22),
+                child: CategoryThumb(c, iconSize: 22),
               ),
               title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w600)),
               trailing: const Icon(Icons.chevron_right_rounded),

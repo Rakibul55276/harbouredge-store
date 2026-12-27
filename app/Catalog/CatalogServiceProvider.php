@@ -7,7 +7,8 @@ use Illuminate\Support\ServiceProvider;
 use Webkul\Theme\ViewRenderEventManager;
 
 /**
- * HarbourEdge catalogue tools in the admin: category-based SKU generation on the create-product form.
+ * HarbourEdge catalogue tools: SKU generation on the admin create-product form, and card extras (ratings,
+ * deal end times) for the app.
  */
 class CatalogServiceProvider extends ServiceProvider
 {

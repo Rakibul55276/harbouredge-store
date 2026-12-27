@@ -162,6 +162,56 @@ class AppState extends ChangeNotifier {
 
   Future<Product> product(int id) async => Product.fromJson(await api.get('/shop/products/$id') as Map<String, dynamic>);
 
+  // ---------------------------------------------------------------- ratings, deals and reviews
+
+  /// Card extras (stars, review count, deal end) by product id, filled as lists load.
+  final Map<int, ProductExtra> extras = {};
+
+  ProductExtra? extraFor(int productId) => extras[productId];
+
+  /// Fetches extras for products not loaded yet. Extras only decorate cards, so failures are ignored.
+  Future<void> loadExtras(Iterable<int> productIds) async {
+    final missing = productIds.where((id) => !extras.containsKey(id)).toSet().toList();
+    if (missing.isEmpty) return;
+    for (var i = 0; i < missing.length; i += 60) {
+      final ids = missing.sublist(i, i + 60 > missing.length ? missing.length : i + 60);
+      try {
+        final data = await api.get('/harbouredge/products/extras', query: {'ids': ids.join(',')}) as Map<String, dynamic>;
+        final map = (data['data'] as Map?) ?? const {};
+        for (final id in ids) {
+          final e = map['$id'];
+          extras[id] = e is Map<String, dynamic> ? ProductExtra.fromJson(e) : const ProductExtra();
+        }
+      } catch (_) {
+        return;
+      }
+    }
+    notifyListeners();
+  }
+
+  /// Approved reviews of a product, newest first.
+  Future<List<Review>> reviews(int productId) async {
+    final data = await api.get('/shop/products/$productId/reviews', query: {'per_page': 50});
+    final list = data is List
+        ? data
+        : (data is Map ? (data['data'] ?? data['hydra:member'] ?? data['member'] ?? const []) as List : const []);
+    final items = list.whereType<Map<String, dynamic>>().map(Review.fromJson).toList()
+      ..sort((a, b) => (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0)));
+    return items;
+  }
+
+  /// Sends a review; it shows after the store approves it.
+  Future<void> submitReview({required int productId, required int rating, required String title, required String comment}) =>
+      api.post('/shop/reviews', {
+        'product_id': productId,
+        'productId': productId,
+        'rating': rating,
+        'title': title.trim(),
+        'comment': comment.trim(),
+        'name': [customer?.firstName, customer?.lastName].whereType<String>().where((e) => e.isNotEmpty).join(' '),
+        'email': ?customer?.email,
+      });
+
   // ---------------------------------------------------------------- cart
 
   Future<void> loadCart() async {
@@ -205,9 +255,26 @@ class AppState extends ChangeNotifier {
     cart = Cart.fromJson(data);
   }
 
-  Future<void> addToCart(int productId, int quantity) async {
+  /// Adds a product; for a size/colour product pass the chosen [variant] and its [superAttribute] choices
+  /// (attribute id -> option id).
+  Future<void> addToCart(int productId, int quantity, {int? variant, Map<int, int>? superAttribute}) async {
     await _ensureCart();
-    await api.post('/shop/add-product-in-cart', {'productId': productId, 'quantity': quantity});
+    await api.post('/shop/add-product-in-cart', {
+      'productId': productId,
+      'quantity': quantity,
+      'selectedConfigurableOption': ?variant,
+      if (superAttribute != null) 'superAttribute': superAttribute.map((k, v) => MapEntry('$k', v)),
+    });
+    await loadCart();
+  }
+
+  Future<void> applyCoupon(String code) async {
+    await api.post('/shop/apply-coupon', {'couponCode': code.trim()});
+    await loadCart();
+  }
+
+  Future<void> removeCoupon() async {
+    await api.post('/shop/remove-coupon');
     await loadCart();
   }
 

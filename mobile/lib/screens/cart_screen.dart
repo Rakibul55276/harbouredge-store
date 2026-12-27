@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../api/api_client.dart';
 import '../l10n/strings.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
@@ -82,6 +83,8 @@ class _CartScreenState extends State<CartScreen> {
                   label: Text(context.t('cart.addMore')),
                 ),
                 const SizedBox(height: 6),
+                CouponBox(run: _run),
+                const SizedBox(height: 12),
                 CartTotals(cart),
                 const SizedBox(height: 14),
                 InkWell(
@@ -264,6 +267,84 @@ class _StepBtn extends StatelessWidget {
       );
 }
 
+/// Whether a formatted amount such as "SAR 12.50" is more than zero.
+bool _hasAmount(String formatted) => RegExp(r'[1-9]').hasMatch(formatted);
+
+/// Coupon code box: apply a code, or show the applied one with a remove button.
+class CouponBox extends StatefulWidget {
+  const CouponBox({super.key, required this.run});
+
+  final Future<void> Function(Future<void> Function()) run;
+
+  @override
+  State<CouponBox> createState() => _CouponBoxState();
+}
+
+class _CouponBoxState extends State<CouponBox> {
+  final _code = TextEditingController();
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+    final applied = app.cart?.couponCode;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: Brand.line)),
+      child: applied != null && applied.isNotEmpty
+          ? Row(children: [
+              const Icon(Icons.local_offer_rounded, color: Brand.green),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(context.t('coupon.applied', {'code': applied}),
+                    style: const TextStyle(fontWeight: FontWeight.w800, color: Brand.green)),
+              ),
+              TextButton(onPressed: () => widget.run(app.removeCoupon), child: Text(context.t('coupon.remove'))),
+            ])
+          : Row(children: [
+              Expanded(
+                child: TextField(
+                  controller: _code,
+                  textCapitalization: TextCapitalization.characters,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _apply(app),
+                  decoration: InputDecoration(
+                    hintText: context.t('coupon.hint'),
+                    prefixIcon: const Icon(Icons.confirmation_number_outlined),
+                    isDense: true,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 48), padding: const EdgeInsets.symmetric(horizontal: 18)),
+                onPressed: () => _apply(app),
+                child: Text(context.t('coupon.apply')),
+              ),
+            ]),
+    );
+  }
+
+  Future<void> _apply(AppState app) async {
+    final code = _code.text.trim();
+    if (code.isEmpty) return;
+    FocusScope.of(context).unfocus();
+    final invalid = context.tr('coupon.invalid');
+    await widget.run(() async {
+      await app.applyCoupon(code);
+      if (app.cart?.couponCode == null || app.cart!.couponCode!.isEmpty) {
+        throw ApiException(invalid, status: 422);
+      }
+    });
+    if (app.cart?.couponCode != null) _code.clear();
+  }
+}
+
 class CartTotals extends StatelessWidget {
   const CartTotals(this.cart, {super.key});
 
@@ -286,6 +367,11 @@ class CartTotals extends StatelessWidget {
         child: Column(children: [
           row(context.t('cart.subtotal'), cart.formattedSubtotal),
           if (cart.formattedShipping.isNotEmpty) row(context.t('cart.shipping'), cart.formattedShipping),
+          if (_hasAmount(cart.formattedDiscount))
+            row(
+              cart.couponCode == null ? context.t('cart.discount') : context.t('coupon.discount', {'code': cart.couponCode!}),
+              '- ${cart.formattedDiscount.replaceFirst('-', '')}',
+            ),
           row(context.t('cart.vat'), cart.formattedTax),
           const Divider(),
           row(context.t('cart.total'), cart.formattedGrandTotal, bold: true),

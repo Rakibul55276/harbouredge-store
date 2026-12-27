@@ -15,7 +15,7 @@ const _items = [
   [5, 'FT-KG1-BR', 'Forte KG1 low-ankle safety shoe', 'shoe', 189.0, 159.0, 4],
   [6, 'HE-POL-02', 'HarbourEdge polo shirt, navy', 'polo', 49.0, null, 8],
   [7, 'HE-FPN-06', 'FPN6 full-body safety harness', 'harness', 320.0, 275.0, 7],
-  [8, 'SR-COV-01', 'Sarena FR Jupiter coverall, navy', 'coverall', 295.0, null, 8],
+  [8, 'SR-COV-01', 'Sarena FR Jupiter coverall', 'coverall', 295.0, null, 8],
   [9, 'SR-JKT-23', 'Sarena FR winter jacket with hood', 'jacket', 390.0, 329.0, 8],
   [10, 'HE-GLV-03', 'Dotted grip work gloves, navy', 'dotgloves', 9.0, null, 3],
   [11, 'HE-CAP-03', 'Cotton baseball cap, navy', 'cap', 25.0, null, 8],
@@ -33,8 +33,31 @@ String _sar(double v) => 'SAR ${v.toStringAsFixed(2)}';
 
 class FakeApi extends ApiClient {
   final Map<int, int> cart = {3: 2, 7: 1};
+  String? coupon;
+
+  static final _ratings = {1: [4.6, 38], 3: [4.2, 12], 5: [4.8, 51], 7: [4.4, 9], 8: [4.7, 22], 9: [4.1, 6], 12: [3.9, 14]};
 
   Map<String, dynamic> _p(List e) => {
+        if (e[0] == 8) ...{
+          'type': 'configurable',
+          'superAttributes': [
+            {'id': 23, 'code': 'color', 'label': 'Colour', 'options': [
+              {'id': 1, 'label': 'Navy', 'swatchValue': '#1F2A44'},
+              {'id': 2, 'label': 'Royal blue', 'swatchValue': '#2347B8'},
+              {'id': 3, 'label': 'Orange', 'swatchValue': '#F26B1D'},
+            ]},
+            {'id': 24, 'code': 'size', 'label': 'Size', 'options': [
+              {'id': 6, 'label': 'S'}, {'id': 7, 'label': 'M'}, {'id': 8, 'label': 'L'}, {'id': 9, 'label': 'XL'}, {'id': 10, 'label': 'XXL'},
+            ]},
+          ],
+          'variants': [
+            for (final c in [1, 2, 3])
+              for (final z in [6, 7, 8, 9, 10])
+                {'id': 800 + c * 10 + z, 'sku': 'SR-COV-01-$c-$z', 'price': 295.0 + (z >= 9 ? 15 : 0),
+                  'formattedPrice': _sar(295.0 + (z >= 9 ? 15 : 0)), 'isSaleable': !(c == 3 && z == 10) && !(c == 2 && z == 6),
+                  'superAttributeOptions': {'color': c, 'size': z}},
+          ],
+        },
         'id': e[0], 'sku': e[1], 'name': e[2], 'price': e[4], 'formattedPrice': _sar(e[4] as double),
         'specialPrice': e[5], 'formattedSpecialPrice': e[5] == null ? null : _sar(e[5] as double),
         'baseImageUrl': 'p/${e[3]}.jpg', 'images': [{'url': 'p/${e[3]}.jpg'}],
@@ -53,7 +76,8 @@ class FakeApi extends ApiClient {
     }).toList();
     return {'id': 1, 'items': items, 'itemsQty': cart.values.fold(0, (a, b) => a + b),
       'formattedSubtotal': _sar(total / 1.15), 'formattedTaxTotal': _sar(total - total / 1.15),
-      'formattedGrandTotal': _sar(total), 'grandTotal': total, 'cartToken': 'x'};
+      'formattedDiscountAmount': _sar(coupon == null ? 0 : total * 0.1), 'couponCode': coupon,
+      'formattedGrandTotal': _sar(coupon == null ? total : total * 0.9), 'grandTotal': total, 'cartToken': 'x'};
   }
 
   @override
@@ -63,11 +87,26 @@ class FakeApi extends ApiClient {
       final names = locale == 'ar' ? _catsAr : {for (final c in _cats) c[0]: c[1]};
       return [{'id': 0, 'name': 'Root', 'children': [for (final c in _cats) {'id': c[0], 'name': names[c[0]]}]}];
     }
-    if (path.startsWith('/shop/products/')) {
+    if (path.startsWith('/shop/products/') && !path.endsWith('/reviews')) {
       final id = int.parse(path.split('/').last);
       return _p(_items.firstWhere((e) => e[0] == id));
     }
     if (path.contains('savings')) return {'data': {'items': [], 'total': 0, 'formattedTotal': ''}};
+    if (path.contains('products/extras')) {
+      final ids = ((query?['ids'] as String?) ?? '').split(',').map(int.tryParse).whereType<int>();
+      final soon = DateTime.now().add(const Duration(hours: 9, minutes: 41, seconds: 27)).toIso8601String();
+      final later = DateTime.now().add(const Duration(days: 2, hours: 5)).toIso8601String();
+      return {'data': {for (final id in ids) '$id': {
+        'rating': _ratings[id]?[0] ?? 0, 'reviews': _ratings[id]?[1] ?? 0,
+        'deal_ends_at': id == 1 ? soon : (id == 3 || id == 9 ? later : null)}}};
+    }
+    if (path.endsWith('/reviews')) {
+      return [
+        {'id': 1, 'name': 'Faisal A.', 'title': 'Very comfortable', 'rating': 5, 'comment': 'Wore it for a full 12-hour shift on site. Fabric breathes well and the stitching is strong.', 'createdAt': '2026-12-18T10:00:00+03:00'},
+        {'id': 2, 'name': 'Mohammed K.', 'title': 'Good quality', 'rating': 4, 'comment': 'Size runs slightly large, order one size down. Fast delivery to Jubail.', 'createdAt': '2026-12-12T10:00:00+03:00'},
+        {'id': 3, 'name': 'Rashid', 'title': 'Worth the price', 'rating': 5, 'comment': 'Ordered 40 pieces for our crew, all consistent.', 'createdAt': '2026-12-02T10:00:00+03:00'},
+      ];
+    }
     return {};
   }
 
@@ -86,6 +125,14 @@ class FakeApi extends ApiClient {
   @override
   Future<dynamic> post(String path, [Map<String, dynamic>? body, bool auth = true]) async {
     await Future.delayed(const Duration(milliseconds: 200));
+    if (path == '/shop/apply-coupon') {
+      coupon = (body?['couponCode'] as String?)?.toUpperCase() == 'SAFE10' ? 'SAFE10' : null;
+      return _cart();
+    }
+    if (path == '/shop/remove-coupon') {
+      coupon = null;
+      return _cart();
+    }
     if (path == '/shop/add-product-in-cart') {
       final id = body!['productId'] as int;
       cart[id] = (cart[id] ?? 0) + (body['quantity'] as int);

@@ -61,11 +61,41 @@ class Product {
     this.shortDescription = '',
     this.description = '',
     this.saleable = true,
+    this.type = 'simple',
+    this.options = const [],
+    this.variants = const [],
   });
 
   final int id;
   final String sku;
   final String name;
+
+  /// Bagisto product type: simple, configurable (sizes/colours), ...
+  final String type;
+
+  /// The choices a configurable product offers, such as Size and Colour.
+  final List<ProductOption> options;
+
+  /// The sellable size/colour combinations of a configurable product.
+  final List<ProductVariant> variants;
+
+  bool get hasOptions => type == 'configurable' && options.isNotEmpty && variants.isNotEmpty;
+
+  /// The variant matching every chosen option (attribute code -> option id), or null.
+  ProductVariant? variantFor(Map<String, int> chosen) {
+    if (chosen.length < options.length) return null;
+    for (final v in variants) {
+      if (options.every((o) => v.options[o.code] == chosen[o.code])) return v;
+    }
+    return null;
+  }
+
+  /// Whether picking [optionId] for [code], with the other current choices, still leads to a sellable variant.
+  bool optionAvailable(String code, int optionId, Map<String, int> chosen) {
+    final want = {...chosen, code: optionId};
+    return variants.any((v) => v.saleable && want.entries.every((e) => v.options[e.key] == e.value));
+  }
+
   final double price;
   final String formattedPrice;
   final double? specialPrice;
@@ -102,8 +132,124 @@ class Product {
       shortDescription: plainText(_s(j['shortDescription'])),
       description: plainText(_s(j['description'])),
       saleable: j['isSaleable'] != false,
+      type: _s(j['type']).isEmpty ? 'simple' : _s(j['type']),
+      options: ((j['superAttributes'] ?? j['super_attributes']) as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(ProductOption.fromJson)
+          .where((o) => o.choices.isNotEmpty)
+          .toList(),
+      variants: ((j['variants'] as List?) ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(ProductVariant.fromJson)
+          .toList(),
     );
   }
+}
+
+/// One choice of a configurable product, e.g. Size with S, M, L.
+class ProductOption {
+  ProductOption({required this.id, required this.code, required this.label, required this.choices});
+
+  final int id;
+  final String code;
+  final String label;
+  final List<OptionChoice> choices;
+
+  bool get isColour => code.toLowerCase().contains('colo');
+
+  factory ProductOption.fromJson(Map<String, dynamic> j) => ProductOption(
+        id: _i(j['id']),
+        code: _s(j['code']),
+        label: _s(j['label']).isEmpty ? _s(j['code']) : _s(j['label']),
+        choices: ((j['options'] as List?) ?? const []).whereType<Map<String, dynamic>>().map(OptionChoice.fromJson).toList(),
+      );
+}
+
+class OptionChoice {
+  OptionChoice({required this.id, required this.label, this.swatch});
+
+  final int id;
+  final String label;
+
+  /// Hex colour (#rrggbb) for colour swatches, when the admin set one.
+  final String? swatch;
+
+  factory OptionChoice.fromJson(Map<String, dynamic> j) {
+    final sw = _s(j['swatchValue'] ?? j['swatch_value']);
+    return OptionChoice(id: _i(j['id']), label: _s(j['label']), swatch: sw.isEmpty ? null : sw);
+  }
+}
+
+/// One size/colour combination of a configurable product.
+class ProductVariant {
+  ProductVariant({
+    required this.id,
+    required this.sku,
+    required this.price,
+    required this.formattedPrice,
+    required this.saleable,
+    required this.options,
+    this.imageUrl,
+  });
+
+  final int id;
+  final String sku;
+  final double price;
+  final String formattedPrice;
+  final bool saleable;
+  final String? imageUrl;
+
+  /// Attribute code -> chosen option id.
+  final Map<String, int> options;
+
+  factory ProductVariant.fromJson(Map<String, dynamic> j) {
+    final raw = (j['superAttributeOptions'] ?? j['super_attribute_options']);
+    final img = _s(j['baseImageUrl'] ?? j['base_image_url']);
+    return ProductVariant(
+      id: _i(j['id']),
+      sku: _s(j['sku']),
+      price: _d(j['price']),
+      formattedPrice: _s(j['formattedPrice'] ?? j['formatted_price']),
+      saleable: (j['isSaleable'] ?? j['is_saleable']) != false,
+      imageUrl: img.isEmpty ? null : img,
+      options: raw is Map ? raw.map((k, v) => MapEntry('$k', _i(v))) : const {},
+    );
+  }
+}
+
+/// Rating, review count and sale end time shown on product cards.
+class ProductExtra {
+  const ProductExtra({this.rating = 0, this.reviews = 0, this.dealEndsAt});
+
+  final double rating;
+  final int reviews;
+  final DateTime? dealEndsAt;
+
+  factory ProductExtra.fromJson(Map<String, dynamic> j) => ProductExtra(
+        rating: _d(j['rating']),
+        reviews: _i(j['reviews']),
+        dealEndsAt: j['deal_ends_at'] == null ? null : DateTime.tryParse('${j['deal_ends_at']}'),
+      );
+}
+
+class Review {
+  Review({required this.id, required this.name, required this.title, required this.rating, required this.comment, this.createdAt});
+
+  final int id;
+  final String name;
+  final String title;
+  final int rating;
+  final String comment;
+  final DateTime? createdAt;
+
+  factory Review.fromJson(Map<String, dynamic> j) => Review(
+        id: _i(j['id']),
+        name: _s(j['name']),
+        title: _s(j['title']),
+        rating: _i(j['rating']).clamp(0, 5),
+        comment: plainText(_s(j['comment'])),
+        createdAt: DateTime.tryParse(_s(j['createdAt'] ?? j['created_at'])),
+      );
 }
 
 class CartItem {

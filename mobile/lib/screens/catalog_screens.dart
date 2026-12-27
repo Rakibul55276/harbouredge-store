@@ -284,6 +284,7 @@ class _HomeBody extends StatelessWidget {
       if (deals.isNotEmpty) ...[
         SectionHeader(context.t('home.deals'),
             subtitle: context.t('home.deals.sub'),
+            badge: _soonestDealTimer(context, deals),
             onSeeAll: () => openProducts(context, title: context.tr('home.deals'), saleOnly: true)),
         _ProductRail(deals, autoScroll: true),
       ],
@@ -307,6 +308,17 @@ class _HomeBody extends StatelessWidget {
       const SizedBox(height: 90),
     ]);
   }
+}
+
+/// Countdown to the first of [deals] to end, or null when none has a dated end.
+Widget? _soonestDealTimer(BuildContext context, List<Product> deals) {
+  final app = context.watch<AppState>();
+  DateTime? soonest;
+  for (final p in deals) {
+    final ends = app.extraFor(p.id)?.dealEndsAt;
+    if (ends != null && ends.isAfter(DateTime.now()) && (soonest == null || ends.isBefore(soonest))) soonest = ends;
+  }
+  return soonest == null ? null : DealCountdown(soonest);
 }
 
 /// Auto-scrolling promotional banners.
@@ -560,11 +572,13 @@ class _ProductRailState extends State<_ProductRail> {
   }
 
   @override
-  Widget build(BuildContext context) => Listener(
+  Widget build(BuildContext context) {
+    requestExtras(context, widget.products);
+    return Listener(
         onPointerDown: (_) => _pause(),
         onPointerUp: (_) => _pause(),
         child: SizedBox(
-          height: 262,
+          height: 290,
           child: ListView.separated(
             controller: _controller,
             scrollDirection: Axis.horizontal,
@@ -579,6 +593,7 @@ class _ProductRailState extends State<_ProductRail> {
           ),
         ),
       );
+  }
 }
 
 class _TrustStrip extends StatelessWidget {
@@ -1240,6 +1255,17 @@ class _ProductScreenState extends State<ProductScreen> {
   int _qty = 1;
   bool _busy = false;
 
+  /// Chosen size/colour: attribute code -> option id.
+  final Map<String, int> _chosen = {};
+  bool _showPickHint = false;
+  late final Future<List<Review>> _reviews = context.read<AppState>().reviews(widget.productId);
+
+  @override
+  void initState() {
+    super.initState();
+    context.read<AppState>().loadExtras([widget.productId]);
+  }
+
   @override
   void dispose() {
     _pager.dispose();
@@ -1247,10 +1273,24 @@ class _ProductScreenState extends State<ProductScreen> {
   }
 
   Future<void> _add(Product p) async {
+    ProductVariant? variant;
+    if (p.hasOptions) {
+      variant = p.variantFor(_chosen);
+      if (variant == null) {
+        setState(() => _showPickHint = true);
+        HapticFeedback.heavyImpact();
+        return;
+      }
+    }
     HapticFeedback.mediumImpact();
     setState(() => _busy = true);
     try {
-      await context.read<AppState>().addToCart(widget.productId, _qty);
+      await context.read<AppState>().addToCart(
+            widget.productId,
+            _qty,
+            variant: variant?.id,
+            superAttribute: variant == null ? null : {for (final o in p.options) o.id: _chosen[o.code]!},
+          );
       if (!mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -1388,11 +1428,25 @@ class _ProductScreenState extends State<ProductScreen> {
   }
 
   Widget _details(Product p, bool loading) {
-    final inCart = context.watch<AppState>().qtyInCart(p.id);
+    final app = context.watch<AppState>();
+    final inCart = app.qtyInCart(p.id);
+    final extra = app.extraFor(p.id);
+    final variant = p.hasOptions ? p.variantFor(_chosen) : null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(p.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, height: 1.2)),
+        if (extra != null && extra.reviews > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(children: [
+              StarRating(extra.rating, size: 17),
+              const SizedBox(width: 6),
+              Text(extra.rating.toStringAsFixed(1), style: const TextStyle(fontWeight: FontWeight.w800)),
+              const SizedBox(width: 4),
+              Text(context.t('reviews.count', {'n': '${extra.reviews}'}), style: const TextStyle(color: Brand.grey, fontSize: 13)),
+            ]),
+          ),
         const SizedBox(height: 6),
         Row(children: [
           Container(
@@ -1414,9 +1468,17 @@ class _ProductScreenState extends State<ProductScreen> {
           ),
         ]),
         const SizedBox(height: 14),
-        PriceText(p, large: true),
+        if (variant != null)
+          Text(variant.formattedPrice, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800))
+        else if (p.hasOptions && p.variants.isNotEmpty)
+          Text(context.t('product.from', {'price': _cheapest(p).formattedPrice}),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800))
+        else
+          PriceText(p, large: true),
         const SizedBox(height: 2),
         Text(context.t('product.vat'), style: const TextStyle(color: Brand.grey, fontSize: 12)),
+        if (extra?.dealEndsAt != null) Padding(padding: const EdgeInsets.only(top: 10), child: DealCountdown(extra!.dealEndsAt!)),
+        if (p.hasOptions) ...p.options.map((o) => _optionPicker(p, o)),
         if (p.onSale)
           Container(
             margin: const EdgeInsets.only(top: 10),
@@ -1486,7 +1548,210 @@ class _ProductScreenState extends State<ProductScreen> {
           const SizedBox(height: 8),
           Text(p.description, style: const TextStyle(height: 1.6, color: Color(0xFF3B4252))),
         ],
+        const SizedBox(height: 26),
+        _reviewsSection(p, extra),
       ]),
+    );
+  }
+
+  ProductVariant _cheapest(Product p) {
+    final sellable = p.variants.where((v) => v.saleable).toList();
+    final list = sellable.isEmpty ? p.variants : sellable;
+    return list.reduce((a, b) => a.price <= b.price ? a : b);
+  }
+
+  Color? _swatchColour(String? hex) {
+    if (hex == null) return null;
+    final h = hex.replaceAll('#', '').trim();
+    if (h.length != 6) return null;
+    final v = int.tryParse(h, radix: 16);
+    return v == null ? null : Color(0xFF000000 | v);
+  }
+
+  /// Size / colour chips; choices with no sellable combination are crossed out.
+  Widget _optionPicker(Product p, ProductOption o) {
+    final picked = _chosen[o.code];
+    final known = {'color': 'option.colour', 'colour': 'option.colour', 'size': 'option.size'}[o.code.toLowerCase()];
+    final label = known == null ? o.label : context.t(known);
+    final pickedLabel = o.choices.where((c) => c.id == picked).map((c) => c.label).firstOrNull;
+    final missing = _showPickHint && picked == null;
+    return Padding(
+      padding: const EdgeInsets.only(top: 18),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          if (pickedLabel != null) Text(':  $pickedLabel', style: const TextStyle(color: Brand.grey, fontWeight: FontWeight.w600)),
+          if (missing) ...[
+            const SizedBox(width: 8),
+            Text(context.t('product.pick', {'option': label}),
+                style: const TextStyle(color: Brand.sale, fontWeight: FontWeight.w700, fontSize: 12.5)),
+          ],
+        ]),
+        const SizedBox(height: 10),
+        Wrap(spacing: 10, runSpacing: 10, children: [
+          for (final c in o.choices)
+            Builder(builder: (context) {
+              final selected = picked == c.id;
+              final available = p.optionAvailable(o.code, c.id, {..._chosen}..remove(o.code));
+              final swatch = o.isColour ? _swatchColour(c.swatch) : null;
+              void pick() {
+                HapticFeedback.selectionClick();
+                setState(() {
+                  selected ? _chosen.remove(o.code) : _chosen[o.code] = c.id;
+                  _showPickHint = false;
+                  final v = p.variantFor(_chosen);
+                  final img = v?.imageUrl;
+                  if (img != null && _pager.hasClients) _pager.jumpToPage(0);
+                });
+              }
+
+              if (swatch != null) {
+                return Tooltip(
+                  message: c.label,
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: pick,
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: selected ? Brand.navy : (missing ? Brand.sale : Brand.line), width: selected ? 2.4 : 1.4),
+                      ),
+                      child: Container(
+                        decoration: BoxDecoration(color: swatch, shape: BoxShape.circle, border: Border.all(color: Brand.line)),
+                        child: available ? null : const Icon(Icons.close_rounded, size: 18, color: Brand.grey),
+                      ),
+                    ),
+                  ),
+                );
+              }
+              return InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: pick,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  constraints: const BoxConstraints(minWidth: 52),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: selected ? Brand.navy : Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: selected ? Brand.navy : (missing ? Brand.sale : Brand.line), width: 1.4),
+                  ),
+                  child: Text(
+                    c.label,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: selected ? Colors.white : (available ? Brand.navy : Brand.grey),
+                      decoration: available ? null : TextDecoration.lineThrough,
+                    ),
+                  ),
+                ),
+              );
+            }),
+        ]),
+      ]),
+    );
+  }
+
+  Future<void> _writeReview(Product p) async {
+    final app = context.read<AppState>();
+    if (!app.signedIn) {
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginScreen()));
+      if (!mounted || !app.signedIn) return;
+    }
+    if (!mounted) return;
+    final sent = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _ReviewSheet(productId: p.id),
+    );
+    if (sent == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.tr('reviews.thanks'))));
+    }
+  }
+
+  Widget _reviewsSection(Product p, ProductExtra? extra) {
+    return FutureBuilder<List<Review>>(
+      future: _reviews,
+      builder: (context, snap) {
+        final reviews = snap.data ?? const <Review>[];
+        final count = reviews.length;
+        final avg = count == 0 ? 0.0 : reviews.fold<int>(0, (a, r) => a + r.rating) / count;
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text(context.t('reviews.title'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+            TextButton.icon(
+              onPressed: () => _writeReview(p),
+              icon: const Icon(Icons.rate_review_outlined, size: 18),
+              label: Text(context.t('reviews.write')),
+            ),
+          ]),
+          if (snap.connectionState != ConnectionState.done)
+            const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator(minHeight: 2))
+          else if (count == 0)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: Brand.surface, borderRadius: BorderRadius.circular(16)),
+              child: Text(context.t('reviews.none'), style: const TextStyle(color: Brand.grey)),
+            )
+          else ...[
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: Brand.surface, borderRadius: BorderRadius.circular(16)),
+              child: Row(children: [
+                Column(children: [
+                  Text(avg.toStringAsFixed(1), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900)),
+                  StarRating(avg, size: 16),
+                  const SizedBox(height: 4),
+                  Text(context.t('reviews.count', {'n': '$count'}), style: const TextStyle(color: Brand.grey, fontSize: 12)),
+                ]),
+                const SizedBox(width: 18),
+                Expanded(
+                  child: Column(children: [
+                    for (var star = 5; star >= 1; star--)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(children: [
+                          SizedBox(width: 14, child: Text('$star', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+                          const Icon(Icons.star_rounded, size: 13, color: Brand.amberDeep),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(4),
+                              child: LinearProgressIndicator(
+                                value: reviews.where((r) => r.rating == star).length / count,
+                                minHeight: 7,
+                                backgroundColor: Colors.white,
+                                color: Brand.amberDeep,
+                              ),
+                            ),
+                          ),
+                        ]),
+                      ),
+                  ]),
+                ),
+              ]),
+            ),
+            const SizedBox(height: 8),
+            for (final r in reviews.take(5)) _ReviewTile(r),
+            if (count > 5)
+              TextButton(
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => Scaffold(
+                    backgroundColor: Colors.white,
+                    appBar: AppBar(title: Text(context.t('reviews.title'))),
+                    body: ListView(padding: const EdgeInsets.all(16), children: [for (final r in reviews) _ReviewTile(r)]),
+                  ),
+                )),
+                child: Text(context.t('reviews.seeAll', {'n': '$count'})),
+              ),
+          ],
+        ]);
+      },
     );
   }
 
@@ -1520,6 +1785,145 @@ class _ProductScreenState extends State<ProductScreen> {
                 : Text(context.t(p.saleable ? 'product.add' : 'product.soldOut'),
                     style: const TextStyle(fontWeight: FontWeight.w900)),
           ),
+        ),
+      ]),
+    );
+  }
+}
+
+class _ReviewTile extends StatelessWidget {
+  const _ReviewTile(this.review);
+
+  final Review review;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = review.createdAt;
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: Brand.line)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          CircleAvatar(
+            radius: 15,
+            backgroundColor: Brand.amberSoft,
+            child: Text(review.name.isEmpty ? '?' : review.name.characters.first.toUpperCase(),
+                style: const TextStyle(fontWeight: FontWeight.w800, color: Brand.navy)),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(review.name.isEmpty ? context.t('reviews.customer') : review.name,
+                style: const TextStyle(fontWeight: FontWeight.w700)),
+          ),
+          if (d != null)
+            Text('${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}',
+                style: const TextStyle(color: Brand.grey, fontSize: 12)),
+        ]),
+        const SizedBox(height: 8),
+        StarRating(review.rating.toDouble(), size: 15),
+        if (review.title.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(review.title, style: const TextStyle(fontWeight: FontWeight.w800)),
+        ],
+        if (review.comment.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(review.comment, style: const TextStyle(height: 1.45, color: Color(0xFF3B4252))),
+        ],
+      ]),
+    );
+  }
+}
+
+/// Bottom sheet to rate a product and write a review.
+class _ReviewSheet extends StatefulWidget {
+  const _ReviewSheet({required this.productId});
+
+  final int productId;
+
+  @override
+  State<_ReviewSheet> createState() => _ReviewSheetState();
+}
+
+class _ReviewSheetState extends State<_ReviewSheet> {
+  final _title = TextEditingController();
+  final _comment = TextEditingController();
+  int _rating = 0;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _comment.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    if (_rating == 0 || _comment.text.trim().isEmpty) {
+      setState(() => _error = context.tr('reviews.required'));
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await context.read<AppState>().submitReview(
+            productId: widget.productId,
+            rating: _rating,
+            title: _title.text.trim().isEmpty ? context.tr('reviews.stars.$_rating') : _title.text,
+            comment: _comment.text,
+          );
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (mounted) setState(() => _error = errorText(context, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(context.t('reviews.write'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 14),
+        Center(
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            for (var i = 1; i <= 5; i++)
+              IconButton(
+                iconSize: 38,
+                onPressed: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _rating = i);
+                },
+                icon: Icon(i <= _rating ? Icons.star_rounded : Icons.star_outline_rounded, color: Brand.amberDeep),
+              ),
+          ]),
+        ),
+        if (_rating > 0)
+          Center(child: Text(context.t('reviews.stars.$_rating'), style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 14),
+        TextField(controller: _title, decoration: InputDecoration(labelText: context.t('reviews.titleField'))),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _comment,
+          minLines: 3,
+          maxLines: 6,
+          decoration: InputDecoration(labelText: context.t('reviews.comment'), alignLabelWithHint: true),
+        ),
+        if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: const TextStyle(color: Brand.sale))),
+        const SizedBox(height: 8),
+        Text(context.t('reviews.moderated'), style: const TextStyle(color: Brand.grey, fontSize: 12)),
+        const SizedBox(height: 14),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: Brand.amber, foregroundColor: Brand.navy),
+          onPressed: _busy ? null : _send,
+          child: _busy
+              ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Brand.navy))
+              : Text(context.t('reviews.send')),
         ),
       ]),
     );

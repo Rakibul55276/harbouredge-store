@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -200,10 +202,13 @@ class FavouriteButton extends StatelessWidget {
 
 /// Delivery-app style "+" button that turns into a − 2 + stepper once the product is in the cart.
 class QuickAddButton extends StatelessWidget {
-  const QuickAddButton(this.product, {super.key, this.large = false});
+  const QuickAddButton(this.product, {super.key, this.large = false, this.onChoose});
 
   final Product product;
   final bool large;
+
+  /// Opens the product to pick a size or colour (configurable products cannot be quick-added).
+  final VoidCallback? onChoose;
 
   Future<void> _do(BuildContext context, Future<void> Function() action) async {
     HapticFeedback.lightImpact();
@@ -220,6 +225,24 @@ class QuickAddButton extends StatelessWidget {
     final qty = app.qtyInCart(product.id);
     final busy = app.busyProducts.contains(product.id);
     final h = large ? 48.0 : 34.0;
+    if (product.type == 'configurable') {
+      return Material(
+        color: Brand.amber,
+        borderRadius: BorderRadius.circular(h / 2),
+        elevation: 0,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(h / 2),
+          onTap: onChoose,
+          child: Container(
+            height: h,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            alignment: Alignment.center,
+            child: Text(context.t('product.choose'),
+                style: const TextStyle(color: Brand.navy, fontWeight: FontWeight.w800, fontSize: 12.5)),
+          ),
+        ),
+      );
+    }
     if (!product.saleable) {
       return Container(
         height: h,
@@ -295,7 +318,7 @@ class ProductCard extends StatelessWidget {
                 ),
                 if (product.onSale) PositionedDirectional(top: 8, start: 8, child: DiscountBadge(product.discountPercent)),
                 PositionedDirectional(top: 6, end: 6, child: FavouriteButton(product.id, size: 18)),
-                PositionedDirectional(bottom: 8, end: 8, child: QuickAddButton(product)),
+                PositionedDirectional(bottom: 8, end: 8, child: QuickAddButton(product, onChoose: onTap)),
               ]),
             ),
             Padding(
@@ -305,8 +328,10 @@ class ProductCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, height: 1.25)),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
+                _CardRating(product.id),
                 PriceText(product),
+                _CardDeal(product.id),
               ]),
             ),
           ]),
@@ -329,6 +354,7 @@ class ProductGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    requestExtras(context, products);
     final grid = SliverPadding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       sliver: SliverGrid.builder(
@@ -348,18 +374,28 @@ class ProductGrid extends StatelessWidget {
 
 const productGridDelegate = SliverGridDelegateWithFixedCrossAxisCount(
   crossAxisCount: 2,
-  childAspectRatio: 0.64,
+  childAspectRatio: 0.6,
   crossAxisSpacing: 12,
   mainAxisSpacing: 12,
 );
 
+/// Asks for stars and deal timers of [products] once the frame is drawn (cached, so repeat calls are cheap).
+void requestExtras(BuildContext context, List<Product> products) {
+  if (products.isEmpty) return;
+  final app = context.read<AppState>();
+  WidgetsBinding.instance.addPostFrameCallback((_) => app.loadExtras(products.map((p) => p.id)));
+}
+
 /// Section title with an optional "See all" link.
 class SectionHeader extends StatelessWidget {
-  const SectionHeader(this.title, {super.key, this.subtitle, this.onSeeAll});
+  const SectionHeader(this.title, {super.key, this.subtitle, this.onSeeAll, this.badge});
 
   final String title;
   final String? subtitle;
   final VoidCallback? onSeeAll;
+
+  /// Shown under the title instead of [subtitle] when set (e.g. a deal timer).
+  final Widget? badge;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -368,7 +404,9 @@ class SectionHeader extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
-              if (subtitle != null)
+              if (badge != null)
+                Padding(padding: const EdgeInsets.only(top: 4), child: badge)
+              else if (subtitle != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(subtitle!, style: const TextStyle(color: Brand.grey, fontSize: 13)),
@@ -484,6 +522,126 @@ class CartBar extends StatelessWidget {
                 ),
               ),
             ),
+    );
+  }
+}
+
+
+/// Stars and review count under a card's name, when the product has reviews.
+class _CardRating extends StatelessWidget {
+  const _CardRating(this.productId);
+
+  final int productId;
+
+  @override
+  Widget build(BuildContext context) {
+    final extra = context.select<AppState, ProductExtra?>((a) => a.extraFor(productId));
+    if (extra == null || extra.reviews == 0) return const SizedBox(height: 2);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 3),
+      child: Row(children: [
+        const Icon(Icons.star_rounded, size: 15, color: Brand.amberDeep),
+        const SizedBox(width: 2),
+        Text(extra.rating.toStringAsFixed(1), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+        const SizedBox(width: 3),
+        Text('(${extra.reviews})', style: const TextStyle(color: Brand.grey, fontSize: 11.5)),
+      ]),
+    );
+  }
+}
+
+/// "Ends in …" timer under a card's price while a dated sale runs.
+class _CardDeal extends StatelessWidget {
+  const _CardDeal(this.productId);
+
+  final int productId;
+
+  @override
+  Widget build(BuildContext context) {
+    final ends = context.select<AppState, DateTime?>((a) => a.extraFor(productId)?.dealEndsAt);
+    if (ends == null) return const SizedBox.shrink();
+    return Padding(padding: const EdgeInsets.only(top: 5), child: DealCountdown(ends, compact: true));
+  }
+}
+
+/// Five stars, filled up to [rating] (halves shown).
+class StarRating extends StatelessWidget {
+  const StarRating(this.rating, {super.key, this.size = 18});
+
+  final double rating;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: List.generate(5, (i) {
+          final fill = rating - i;
+          final icon = fill >= 0.75 ? Icons.star_rounded : (fill >= 0.25 ? Icons.star_half_rounded : Icons.star_outline_rounded);
+          return Icon(icon, size: size, color: Brand.amberDeep);
+        }),
+      );
+}
+
+/// Live countdown to the end of a sale: "Ends in 2d 04:12:09".
+class DealCountdown extends StatefulWidget {
+  const DealCountdown(this.endsAt, {super.key, this.compact = false, this.onDark = false});
+
+  final DateTime endsAt;
+  final bool compact;
+  final bool onDark;
+
+  @override
+  State<DealCountdown> createState() => _DealCountdownState();
+}
+
+class _DealCountdownState extends State<DealCountdown> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final left = widget.endsAt.difference(DateTime.now());
+    if (left.isNegative) return const SizedBox.shrink();
+    String two(int n) => n.toString().padLeft(2, '0');
+    final clock = '${two(left.inHours % 24)}:${two(left.inMinutes % 60)}:${two(left.inSeconds % 60)}';
+    final time = left.inDays > 0 ? '${context.t('deal.days', {'n': '${left.inDays}'})} $clock' : clock;
+    final fg = widget.onDark ? Colors.white : Brand.sale;
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: widget.compact ? 6 : 10, vertical: widget.compact ? 2 : 5),
+      decoration: BoxDecoration(
+        color: widget.onDark ? Colors.white.withValues(alpha: 0.18) : const Color(0xFFFFF1F2),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.timer_outlined, size: widget.compact ? 13 : 16, color: fg),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            widget.compact ? time : context.t('deal.endsIn', {'time': time}),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: fg,
+              fontWeight: FontWeight.w800,
+              fontSize: widget.compact ? 11 : 13,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+      ]),
     );
   }
 }

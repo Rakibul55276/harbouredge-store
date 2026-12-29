@@ -7,7 +7,8 @@ use Illuminate\Support\ServiceProvider;
 use Webkul\Theme\ViewRenderEventManager;
 
 /**
- * Order status, history and tracking for customers, on the website order page and in the app.
+ * Order status, history and tracking for customers, on the website order page and in the app; and the
+ * fulfilment panel on the admin order page (next step, Mark as delivered, WhatsApp updates).
  */
 class OrderTrackingServiceProvider extends ServiceProvider
 {
@@ -20,6 +21,10 @@ class OrderTrackingServiceProvider extends ServiceProvider
 
         Event::listen('bagisto.shop.customers.account.orders.view.before', function (ViewRenderEventManager $viewRenderEventManager) {
             $viewRenderEventManager->addTemplate('harbouredge.engage.order-tracking');
+        });
+
+        Event::listen('bagisto.admin.sales.order.left_component.before', function (ViewRenderEventManager $viewRenderEventManager) {
+            $viewRenderEventManager->addTemplate('harbouredge.admin.fulfilment');
         });
     }
 }

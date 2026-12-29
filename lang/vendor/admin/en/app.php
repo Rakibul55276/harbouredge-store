@@ -25,6 +25,40 @@ return [
     ],
 
     'harbouredge' => [
+        'fulfilment' => [
+            'title'           => 'Fulfilment',
+            'next'            => 'Next step',
+            'mark-delivered'  => 'Mark as delivered',
+            'note'            => 'Received by (optional)',
+            'whatsapp'        => 'WhatsApp update (:language)',
+            'ship-first'      => 'Ship the order before marking it delivered.',
+            'delivered-saved' => 'Order marked as delivered. The customer now sees it as delivered.',
+            'step'            => [
+                'received'  => 'Order placed',
+                'confirmed' => 'Paid',
+                'shipped'   => 'Shipped',
+                'delivered' => 'Delivered',
+            ],
+            'hint'            => [
+                'received'         => 'Check the order, then click Invoice above once payment is received (card payments are invoiced automatically).',
+                'awaiting_payment' => 'Waiting for the bank transfer. When the money arrives, click Invoice above to confirm payment.',
+                'confirmed'        => 'Pack the items, then click Ship above and enter the carrier and tracking number.',
+                'shipped'          => 'When the customer receives the parcel, click Mark as delivered.',
+                'delivered'        => 'Done. This order has been delivered.',
+                'canceled'         => 'This order was cancelled. Nothing more to do.',
+                'refunded'         => 'This order was refunded. Nothing more to do.',
+            ],
+            'wa'              => [
+                'received'         => 'Hello :name, thank you for your HarbourEdge order #:order. We are preparing it now.',
+                'awaiting_payment' => 'Hello :name, your HarbourEdge order #:order (:total) is waiting for your bank transfer. Please send the payment and share the receipt here.',
+                'confirmed'        => 'Hello :name, your payment for HarbourEdge order #:order is confirmed. We will ship it soon.',
+                'shipped'          => 'Hello :name, your HarbourEdge order #:order has been shipped :carrier. Tracking number: :tracking.',
+                'delivered'        => 'Hello :name, your HarbourEdge order #:order has been delivered. Thank you for shopping with us!',
+                'canceled'         => 'Hello :name, your HarbourEdge order #:order was cancelled.',
+                'refunded'         => 'Hello :name, your HarbourEdge order #:order was refunded.',
+            ],
+        ],
+
         'sku' => [
             'category' => 'Category (sets the SKU)',
             'choose'   => 'Choose a category…',

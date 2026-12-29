@@ -202,7 +202,15 @@
         border-radius: 12px;
     }
 
+    #he-bottom-nav {
+        display: none;
+    }
+
     @media (max-width: 767px) {
+        #he-bottom-nav {
+            display: flex;
+        }
+
         body {
             padding-bottom: calc(68px + env(safe-area-inset-bottom));
         }

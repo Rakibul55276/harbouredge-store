@@ -9,9 +9,8 @@
 
 <nav
     id="he-bottom-nav"
-    class="md:hidden"
     aria-label="@lang('shop::app.harbouredge.storefront.nav.label')"
-    style="position: fixed; inset-inline: 0; bottom: 0; z-index: 30; display: flex; justify-content: space-around; background: #fff; border-top: 1px solid #E8ECF2; box-shadow: 0 -6px 20px rgba(20, 22, 31, .06); padding: 6px 4px calc(6px + env(safe-area-inset-bottom));"
+    style="position: fixed; inset-inline: 0; bottom: 0; z-index: 30; justify-content: space-around; background: #fff; border-top: 1px solid #E8ECF2; box-shadow: 0 -6px 20px rgba(20, 22, 31, .06); padding: 6px 4px calc(6px + env(safe-area-inset-bottom));"
 >
     @foreach ($items as $item)
         @php($active = request()->routeIs($item['route']))

@@ -7,6 +7,7 @@ use App\Payment\Moyasar\MoyasarServiceProvider;
 use App\Providers\AppServiceProvider;
 use App\Quotes\QuoteApiServiceProvider;
 use App\Shipping\Saudi\SaudiShippingServiceProvider;
+use App\Storefront\StorefrontServiceProvider;
 use Webkul\Admin\Providers\AdminServiceProvider;
 use Webkul\Attribute\Providers\AttributeServiceProvider;
 use Webkul\B2BSuite\Providers\B2BSuiteServiceProvider;
@@ -104,6 +105,7 @@ return [
     UserServiceProvider::class,
     MoyasarServiceProvider::class,
     SaudiShippingServiceProvider::class,
+    StorefrontServiceProvider::class,
     QuoteApiServiceProvider::class,
     CatalogServiceProvider::class,
     CheckoutExtrasServiceProvider::class,

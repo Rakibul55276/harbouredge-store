@@ -2,6 +2,16 @@
 
 return [
     'harbouredge' => [
+        'storefront' => [
+            'nav' => [
+                'label'      => 'التنقل الرئيسي',
+                'home'       => 'الرئيسية',
+                'categories' => 'الأقسام',
+                'cart'       => 'السلة',
+                'account'    => 'حسابي',
+            ],
+        ],
+
         'tracking' => [
             'title'     => 'حالة الطلب',
             'shipment'  => 'الشحنة',

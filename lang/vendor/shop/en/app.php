@@ -2,6 +2,16 @@
 
 return [
     'harbouredge' => [
+        'storefront' => [
+            'nav' => [
+                'label'      => 'Main',
+                'home'       => 'Home',
+                'categories' => 'Categories',
+                'cart'       => 'Cart',
+                'account'    => 'Account',
+            ],
+        ],
+
         'tracking' => [
             'title'     => 'Order status',
             'shipment'  => 'Shipment',

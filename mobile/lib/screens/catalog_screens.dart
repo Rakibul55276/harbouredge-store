@@ -109,7 +109,10 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with LiveRefresh {
+  @override
+  void onLiveRefresh() => swapWhenLoaded<HomeData>(this, _load(), (f) => _future = f);
+
   late Future<HomeData> _future;
   String? _locale;
 
@@ -690,7 +693,10 @@ class CategoriesScreen extends StatefulWidget {
   State<CategoriesScreen> createState() => _CategoriesScreenState();
 }
 
-class _CategoriesScreenState extends State<CategoriesScreen> {
+class _CategoriesScreenState extends State<CategoriesScreen> with LiveRefresh {
+  @override
+  void onLiveRefresh() => swapWhenLoaded<List<Category>>(this, context.read<AppState>().categories(), (f) => _future = f);
+
   late Future<List<Category>> _future;
   String? _locale;
 
@@ -862,7 +868,28 @@ class ProductListScreen extends StatefulWidget {
   State<ProductListScreen> createState() => _ProductListScreenState();
 }
 
-class _ProductListScreenState extends State<ProductListScreen> {
+class _ProductListScreenState extends State<ProductListScreen> with LiveRefresh {
+  @override
+  void onLiveRefresh() => _reload(quiet: true);
+
+  /// Reloads the first page; when [quiet], the current list stays until the new one arrives.
+  Future<void> _reload({bool quiet = false}) async {
+    try {
+      final page = await context.read<AppState>().products(query: widget.query, categoryId: widget.categoryId, page: 1);
+      if (!mounted) return;
+      setState(() {
+        _products
+          ..clear()
+          ..addAll(page.items);
+        _page = page.page;
+        _hasMore = page.hasMore && page.items.isNotEmpty;
+        _error = null;
+      });
+    } catch (e) {
+      if (mounted && !quiet) showError(context, e);
+    }
+  }
+
   final _products = <Product>[];
   final _scroll = ScrollController();
   int _page = 0;
@@ -977,7 +1004,10 @@ class _ProductListScreenState extends State<ProductListScreen> {
         onAction: () => openWhatsApp(context, message: context.tr('whatsapp.find', {'q': widget.query ?? widget.title ?? ''})),
       );
     } else {
-      body = ProductGrid(
+      body = RefreshIndicator(
+        color: Brand.navy,
+        onRefresh: _reload,
+        child: ProductGrid(
         products: visible,
         controller: _scroll,
         onTap: (p) => openProduct(context, p),
@@ -985,6 +1015,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
           padding: const EdgeInsets.only(bottom: 100),
           child: _loading ? const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator())) : null,
         ),
+      ),
       );
     }
     return Scaffold(
@@ -1194,7 +1225,12 @@ class FavouritesScreen extends StatefulWidget {
   State<FavouritesScreen> createState() => _FavouritesScreenState();
 }
 
-class _FavouritesScreenState extends State<FavouritesScreen> {
+class _FavouritesScreenState extends State<FavouritesScreen> with LiveRefresh {
+  @override
+  void onLiveRefresh() {
+    if (_future != null) swapWhenLoaded<List<Product>>(this, context.read<AppState>().favouriteProducts(), (f) => _future = f);
+  }
+
   Future<List<Product>>? _future;
   List<int> _loadedFor = const [];
 
@@ -1248,7 +1284,14 @@ class ProductScreen extends StatefulWidget {
   State<ProductScreen> createState() => _ProductScreenState();
 }
 
-class _ProductScreenState extends State<ProductScreen> {
+class _ProductScreenState extends State<ProductScreen> with LiveRefresh {
+  @override
+  void onLiveRefresh() {
+    final app = context.read<AppState>();
+    swapWhenLoaded<Product>(this, app.product(widget.productId), (f) => _future = f);
+    app.loadExtras([widget.productId]);
+  }
+
   late Future<Product> _future = context.read<AppState>().product(widget.productId);
   final _pager = PageController();
   int _image = 0;

@@ -203,6 +203,13 @@ const Map<String, Map<String, String>> _strings = {
     'coupon.invalid': 'This coupon code is not valid for your cart.',
     'option.colour': 'Colour',
     'option.size': 'Size',
+    'account.hello': 'Hi, {name}',
+    'account.welcome': 'Welcome to HarbourEdge',
+    'account.settings': 'Settings & help',
+    'account.helpTitle': 'Need help choosing?',
+    'account.helpText': 'Chat with our safety team on WhatsApp',
+    'account.delivery': 'Delivery',
+    'account.languageLabel': 'Language',
   },
   'ar': {
     'app.title': 'هاربر إيدج',
@@ -402,6 +409,13 @@ const Map<String, Map<String, String>> _strings = {
     'coupon.invalid': 'رمز القسيمة غير صالح لسلتك.',
     'option.colour': 'اللون',
     'option.size': 'المقاس',
+    'account.hello': 'مرحباً، {name}',
+    'account.welcome': 'أهلاً بك في هاربر إيدج',
+    'account.settings': 'الإعدادات والمساعدة',
+    'account.helpTitle': 'تحتاج مساعدة في الاختيار؟',
+    'account.helpText': 'تحدث مع فريق السلامة عبر واتساب',
+    'account.delivery': 'التوصيل',
+    'account.languageLabel': 'اللغة',
   },
 };
 

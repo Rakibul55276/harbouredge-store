@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -9,86 +11,300 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/whatsapp.dart';
+import 'catalog_screens.dart' show shellTab;
 
 class AccountScreen extends StatelessWidget {
   const AccountScreen({super.key});
+
+  void _contactSheet(BuildContext context) => showModalBottomSheet(
+        context: context,
+        builder: (sheet) => SafeArea(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            ListTile(
+              leading: const Icon(Icons.chat, color: whatsappGreen),
+              title: Text(context.t('whatsapp.button')),
+              subtitle: Text('+${AppConfig.whatsapp}'),
+              onTap: () {
+                Navigator.of(sheet).pop();
+                openWhatsApp(context, message: context.tr('whatsapp.hello'));
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.phone, color: Brand.navy),
+              title: Text(context.t('contact.call')),
+              subtitle: const Text(AppConfig.phone),
+              onTap: () => openExternal(context, Uri(scheme: 'tel', path: AppConfig.phone)),
+            ),
+            ListTile(
+              leading: const Icon(Icons.email_outlined, color: Brand.navy),
+              title: Text(context.t('contact.email')),
+              subtitle: const Text(AppConfig.email),
+              onTap: () => openExternal(context, Uri(scheme: 'mailto', path: AppConfig.email)),
+            ),
+            const ListTile(
+              leading: Icon(Icons.place_outlined, color: Brand.navy),
+              title: Text('Building 7830, Al Usul St, Al Safat, Jubail 35514'),
+            ),
+          ]),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     void push(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+    final signedIn = app.signedIn && app.customer != null;
+    final name = signedIn ? app.customer!.name : '';
+    final initials = name.trim().isEmpty
+        ? '?'
+        : name.trim().split(RegExp(r'\s+')).take(2).map((w) => w.characters.first.toUpperCase()).join();
+
+    void needsSignIn(Widget page) => push(signedIn ? page : const LoginScreen());
+
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('account.title'))),
-      body: ListView(padding: const EdgeInsets.all(12), children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: app.signedIn && app.customer != null
-                ? ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const CircleAvatar(backgroundColor: Brand.amberSoft, child: Icon(Icons.person, color: Brand.navy)),
-                    title: Text(app.customer!.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: Text(app.customer!.email),
-                  )
-                : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Text(context.t('account.guest')),
-                    const SizedBox(height: 12),
-                    FilledButton(onPressed: () => push(const LoginScreen()), child: Text(context.t('account.login'))),
-                    const SizedBox(height: 8),
-                    OutlinedButton(onPressed: () => push(const RegisterScreen()), child: Text(context.t('account.register'))),
-                  ]),
-          ),
-        ),
-        if (app.signedIn) ...[
-          _tile(Icons.receipt_long_outlined, context.t('account.orders'), () => push(const OrdersScreen())),
-          _tile(Icons.request_quote_outlined, context.t('account.quotes'), () => push(const QuotesScreen())),
-        ],
-        _tile(Icons.language, context.t('account.language'), () => app.setLocale(app.locale == 'ar' ? 'en' : 'ar')),
-        _tile(Icons.support_agent, context.t('account.contact'), () => showModalBottomSheet(
-              context: context,
-              builder: (sheet) => SafeArea(
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  ListTile(
-                    leading: const Icon(Icons.chat, color: whatsappGreen),
-                    title: Text(context.t('whatsapp.button')),
-                    subtitle: Text('+${AppConfig.whatsapp}'),
-                    onTap: () {
-                      Navigator.of(sheet).pop();
-                      openWhatsApp(context, message: context.tr('whatsapp.hello'));
-                    },
+      backgroundColor: Brand.surface,
+      body: CustomScrollView(slivers: [
+        SliverToBoxAdapter(
+          child: Container(
+            decoration: const BoxDecoration(
+              color: Brand.amber,
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+            ),
+            padding: EdgeInsets.fromLTRB(18, MediaQuery.paddingOf(context).top + 16, 18, 22),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Text(context.t('account.title'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
+                const Spacer(),
+                _Pill(
+                  icon: Icons.translate_rounded,
+                  label: app.locale == 'ar' ? 'English' : 'العربية',
+                  onTap: () => app.setLocale(app.locale == 'ar' ? 'en' : 'ar'),
+                ),
+              ]),
+              const SizedBox(height: 18),
+              if (signedIn)
+                Row(children: [
+                  CircleAvatar(
+                    radius: 30,
+                    backgroundColor: Brand.navy,
+                    child: Text(initials, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
                   ),
-                  ListTile(
-                    leading: const Icon(Icons.phone, color: Brand.navy),
-                    title: Text(context.t('contact.call')),
-                    subtitle: const Text(AppConfig.phone),
-                    onTap: () => openExternal(context, Uri(scheme: 'tel', path: AppConfig.phone)),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(context.t('account.hello', {'name': app.customer!.firstName}),
+                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+                      const SizedBox(height: 2),
+                      Text(app.customer!.email, style: const TextStyle(color: Brand.navySoft)),
+                    ]),
                   ),
-                  ListTile(
-                    leading: const Icon(Icons.email_outlined, color: Brand.navy),
-                    title: Text(context.t('contact.email')),
-                    subtitle: const Text(AppConfig.email),
-                    onTap: () => openExternal(context, Uri(scheme: 'mailto', path: AppConfig.email)),
+                ])
+              else ...[
+                Text(context.t('account.welcome'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 4),
+                Text(context.t('account.guest'), style: const TextStyle(color: Brand.navySoft)),
+                const SizedBox(height: 14),
+                Row(children: [
+                  Expanded(
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                      onPressed: () => push(const LoginScreen()),
+                      child: Text(context.t('account.login')),
+                    ),
                   ),
-                  const ListTile(
-                    leading: Icon(Icons.place_outlined, color: Brand.navy),
-                    title: Text('Building 7830, Al Usul St, Al Safat, Jubail 35514'),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        backgroundColor: Colors.white,
+                        foregroundColor: Brand.navy,
+                      ),
+                      onPressed: () => push(const RegisterScreen()),
+                      child: Text(context.t('account.register')),
+                    ),
                   ),
                 ]),
+              ],
+            ]),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          sliver: SliverGrid.count(
+            crossAxisCount: 4,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 0.82,
+            children: [
+              _QuickTile(Icons.receipt_long_rounded, context.t('account.orders'), () => needsSignIn(const OrdersScreen())),
+              _QuickTile(Icons.request_quote_rounded, context.t('account.quotes'), () => needsSignIn(const QuotesScreen())),
+              _QuickTile(Icons.favorite_rounded, context.t('nav.saved'), () => shellTab.value = 2,
+                  badge: app.favourites.isEmpty ? null : '${app.favourites.length}'),
+              _QuickTile(Icons.shopping_bag_rounded, context.t('nav.cart'), () => shellTab.value = 3,
+                  badge: app.cartCount == 0 ? null : '${app.cartCount}'),
+            ],
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+            child: Material(
+              color: whatsappGreen,
+              borderRadius: BorderRadius.circular(18),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () => openWhatsApp(context, message: context.tr('whatsapp.hello')),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(children: [
+                    const Icon(Icons.chat_rounded, color: Colors.white, size: 28),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(context.t('account.helpTitle'),
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
+                        Text(context.t('account.helpText'), style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: 12.5)),
+                      ]),
+                    ),
+                    const Icon(Icons.chevron_right_rounded, color: Colors.white),
+                  ]),
+                ),
               ),
-            )),
-        if (app.signedIn)
-          _tile(Icons.logout, context.t('account.logout'), () => app.logout(), color: Brand.sale),
+            ),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: _Section(title: context.t('account.settings'), children: [
+            _Row(Icons.translate_rounded, context.t('account.languageLabel'), () => app.setLocale(app.locale == 'ar' ? 'en' : 'ar'),
+                value: app.locale == 'ar' ? 'العربية' : 'English'),
+            _Row(Icons.support_agent_rounded, context.t('account.contact'), () => _contactSheet(context)),
+            _Row(Icons.local_shipping_rounded, context.t('account.delivery'), () => _contactSheet(context),
+                value: context.t('trust.delivery')),
+          ]),
+        ),
+        if (signedIn)
+          SliverToBoxAdapter(
+            child: _Section(children: [
+              _Row(Icons.logout_rounded, context.t('account.logout'), () => app.logout(), color: Brand.sale),
+            ]),
+          ),
+        const SliverToBoxAdapter(child: SizedBox(height: 110)),
       ]),
     );
   }
+}
 
-  Widget _tile(IconData icon, String title, VoidCallback onTap, {Color? color}) => Card(
-        child: ListTile(
-          leading: Icon(icon, color: color ?? Brand.navy),
-          title: Text(title, style: TextStyle(color: color)),
-          trailing: const Icon(Icons.chevron_right),
+class _Pill extends StatelessWidget {
+  const _Pill({required this.icon, required this.label, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.white.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
           onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, size: 16, color: Brand.navy),
+              const SizedBox(width: 6),
+              Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+            ]),
+          ),
         ),
+      );
+}
+
+class _QuickTile extends StatelessWidget {
+  const _QuickTile(this.icon, this.label, this.onTap, {this.badge});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final String? badge;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Badge(
+              isLabelVisible: badge != null,
+              label: Text(badge ?? ''),
+              backgroundColor: Brand.sale,
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: Brand.amberSoft, borderRadius: BorderRadius.circular(14)),
+                child: Icon(icon, color: Brand.navy),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, height: 1.15)),
+          ]),
+        ),
+      );
+}
+
+class _Section extends StatelessWidget {
+  const _Section({this.title, required this.children});
+
+  final String? title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (title != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
+              child: Text(title!, style: const TextStyle(color: Brand.grey, fontWeight: FontWeight.w800, fontSize: 13)),
+            ),
+          Container(
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+            clipBehavior: Clip.antiAlias,
+            child: Column(children: [
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0) const Divider(indent: 56, height: 1),
+                children[i],
+              ],
+            ]),
+          ),
+        ]),
+      );
+}
+
+class _Row extends StatelessWidget {
+  const _Row(this.icon, this.title, this.onTap, {this.value, this.color});
+
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+  final String? value;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+        onTap: onTap,
+        leading: Icon(icon, color: color ?? Brand.navy),
+        title: Text(title, style: TextStyle(fontWeight: FontWeight.w700, color: color)),
+        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (value != null) Text(value!, style: const TextStyle(color: Brand.grey, fontSize: 13)),
+          const Icon(Icons.chevron_right_rounded, color: Brand.grey),
+        ]),
       );
 }
 
@@ -231,7 +447,10 @@ class OrdersScreen extends StatefulWidget {
   State<OrdersScreen> createState() => _OrdersScreenState();
 }
 
-class _OrdersScreenState extends State<OrdersScreen> {
+class _OrdersScreenState extends State<OrdersScreen> with LiveRefresh {
+  @override
+  void onLiveRefresh() => swapWhenLoaded<List<OrderSummary>>(this, _load(), (f) => _future = f);
+
   late Future<List<OrderSummary>> _future = _load();
 
   Future<List<OrderSummary>> _load() async => (await context.read<AppState>().orders()).items;
@@ -282,8 +501,26 @@ class OrderDetailScreen extends StatefulWidget {
   State<OrderDetailScreen> createState() => _OrderDetailScreenState();
 }
 
-class _OrderDetailScreenState extends State<OrderDetailScreen> {
+class _OrderDetailScreenState extends State<OrderDetailScreen> with LiveRefresh {
   late Future<OrderDetail> _future = context.read<AppState>().order(widget.orderId);
+
+  /// Checks the order status every 30 seconds while this screen is open.
+  Timer? _poll;
+
+  @override
+  void initState() {
+    super.initState();
+    _poll = Timer.periodic(const Duration(seconds: 30), (_) => onLiveRefresh());
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void onLiveRefresh() => swapWhenLoaded<OrderDetail>(this, context.read<AppState>().order(widget.orderId), (f) => _future = f);
 
   (Color, Color) _badge(String status) => switch (status) {
         'delivered' => (const Color(0xFFDCFCE7), const Color(0xFF15803D)),

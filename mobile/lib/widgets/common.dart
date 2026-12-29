@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -10,6 +11,36 @@ import '../l10n/strings.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+
+/// Lets a screen reload quietly whenever the app asks for fresh data (app reopened, or every few minutes).
+mixin LiveRefresh<T extends StatefulWidget> on State<T> {
+  int? _seenTick;
+
+  /// Called when fresh data is wanted; reload without showing a loading state.
+  void onLiveRefresh();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final tick = context.select<AppState, int>((a) => a.liveTick);
+    if (_seenTick != null && tick != _seenTick) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) onLiveRefresh();
+      });
+    }
+    _seenTick = tick;
+  }
+}
+
+/// Swaps a screen's future for new data only once it arrives, so a quiet refresh never flashes a skeleton.
+void swapWhenLoaded<D>(State state, Future<D> next, void Function(Future<D>) assign) {
+  next.then((data) {
+    if (state.mounted) {
+      // ignore: invalid_use_of_protected_member
+      state.setState(() => assign(SynchronousFuture<D>(data)));
+    }
+  }).catchError((_) {});
+}
 
 /// Customer-facing text for an error from the API.
 String errorText(BuildContext context, Object error) {

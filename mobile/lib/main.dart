@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
@@ -32,7 +34,7 @@ class HarbourEdgeApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: app.ready ? const HomeShell() : const _Splash(),
+      home: app.ready ? const _LiveRefresher(child: HomeShell()) : const _Splash(),
     );
   }
 }
@@ -133,4 +135,50 @@ class _Splash extends StatelessWidget {
           ]),
         ),
       );
+}
+
+/// Keeps the app's data fresh: reloads when the app comes back to the front and every 90 seconds while open.
+class _LiveRefresher extends StatefulWidget {
+  const _LiveRefresher({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_LiveRefresher> createState() => _LiveRefresherState();
+}
+
+class _LiveRefresherState extends State<_LiveRefresher> with WidgetsBindingObserver {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _start();
+  }
+
+  void _start() {
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 90), (_) => context.read<AppState>().refreshLive());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      context.read<AppState>().refreshLive();
+      _start();
+    } else if (state == AppLifecycleState.paused) {
+      _timer?.cancel();
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

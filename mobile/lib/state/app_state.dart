@@ -162,6 +162,25 @@ class AppState extends ChangeNotifier {
 
   Future<Product> product(int id) async => Product.fromJson(await api.get('/shop/products/$id') as Map<String, dynamic>);
 
+  // ---------------------------------------------------------------- live refresh
+
+  /// Goes up each time the app should quietly reload what is on screen (prices, stock, orders).
+  int liveTick = 0;
+  DateTime _lastLive = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// Reloads the cart and tells open screens to refresh, at most once per [minGap].
+  Future<void> refreshLive({Duration minGap = const Duration(seconds: 20)}) async {
+    final now = DateTime.now();
+    if (now.difference(_lastLive) < minGap) return;
+    _lastLive = now;
+    extras.clear();
+    liveTick++;
+    notifyListeners();
+    try {
+      await loadCart();
+    } catch (_) {}
+  }
+
   // ---------------------------------------------------------------- ratings, deals and reviews
 
   /// Card extras (stars, review count, deal end) by product id, filled as lists load.

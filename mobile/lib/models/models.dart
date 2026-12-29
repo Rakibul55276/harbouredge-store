@@ -579,3 +579,51 @@ const saudiRegions = <SaudiRegion>[
   SaudiRegion("Al-Jawf", "Al-Jawf", "منطقة الجوف", ["Sakaka", "Dumat Al Jandal", "Qurayyat"]),
   SaudiRegion("Asir", "Asir", "منطقة عسير", ["Abha", "Khamis Mushait", "Bisha"]),
 ];
+
+/// A home banner from the store admin's Appearance > image carousel.
+class HomeBanner {
+  HomeBanner({required this.imageUrl, this.title = '', this.link = ''});
+
+  final String imageUrl;
+  final String title;
+  final String link;
+
+  /// Banners from the HarbourEdge home-banners endpoint ({data: [{image, title, link}]}).
+  static List<HomeBanner> fromBannersResponse(dynamic data, String baseUrl) {
+    final list = data is Map ? (data['data'] as List? ?? const []) : (data is List ? data : const []);
+    return list.whereType<Map>().where((m) => _s(m['image']).isNotEmpty).map((m) {
+      final raw = _s(m['image']);
+      final url = raw.startsWith('http') ? raw : '$baseUrl${raw.startsWith('/') ? '' : '/'}$raw';
+      return HomeBanner(imageUrl: url, title: _s(m['title']), link: _s(m['link']));
+    }).toList();
+  }
+
+  /// Banners of the first active image carousel in a theme-customizations response.
+  static List<HomeBanner> fromCustomizations(dynamic data, String baseUrl) {
+    final list = data is List
+        ? data
+        : (data is Map ? (data['data'] ?? data['hydra:member'] ?? data['member'] ?? const []) as List : const []);
+    final carousels = list.whereType<Map<String, dynamic>>().where((c) => c['type'] == 'image_carousel' && c['status'] != 0 && c['status'] != false).toList()
+      ..sort((a, b) => _i(a['sortOrder'] ?? a['sort_order']).compareTo(_i(b['sortOrder'] ?? b['sort_order'])));
+    for (final c in carousels) {
+      var options = (c['translation'] as Map?)?['options'] ?? c['options'];
+      if (options is String) {
+        try {
+          options = jsonDecode(options);
+        } catch (_) {
+          options = null;
+        }
+      }
+      final images = (options is Map ? options['images'] : null) as List? ?? const [];
+      final banners = images.whereType<Map>().where((m) => _s(m['image']).isNotEmpty).map((m) {
+        final raw = _s(m['image']);
+        final url = raw.startsWith('http')
+            ? raw
+            : '$baseUrl/storage/${raw.startsWith('storage/') ? raw.substring(8) : (raw.startsWith('/') ? raw.substring(1) : raw)}';
+        return HomeBanner(imageUrl: url, title: _s(m['title']), link: _s(m['link']));
+      }).toList();
+      if (banners.isNotEmpty) return banners;
+    }
+    return const [];
+  }
+}

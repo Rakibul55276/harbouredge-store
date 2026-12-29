@@ -111,4 +111,39 @@ void main() {
     expect(r.rating, 5);
     expect(r.comment, 'Strong & light');
   });
+
+  test('reads home banner photos from the admin image carousel', () {
+    final data = [
+      {'type': 'category_carousel', 'status': 1, 'translation': {'options': '{}'}},
+      {
+        'type': 'image_carousel',
+        'status': 1,
+        'sortOrder': 1,
+        'translation': {
+          'options': '{"images":[{"image":"storage/theme/1/hero.webp","title":"Safety boots","link":"/foot"},'
+              '{"image":"https://cdn.example.com/b.jpg"},{"image":""}]}',
+        },
+      },
+    ];
+    final b = HomeBanner.fromCustomizations(data, 'https://shop.harboureg.com');
+    expect(b.length, 2);
+    expect(b.first.imageUrl, 'https://shop.harboureg.com/storage/theme/1/hero.webp');
+    expect(b.first.title, 'Safety boots');
+    expect(b.last.imageUrl, 'https://cdn.example.com/b.jpg');
+    expect(HomeBanner.fromCustomizations({'data': []}, 'x'), isEmpty);
+  });
+
+  test('reads the HarbourEdge home banners response', () {
+    final b = HomeBanner.fromBannersResponse({
+      'data': [
+        {'image': 'https://shop.harboureg.com/storage/themes/default/sections/14/hero-en.webp', 'title': 'Boots'},
+        {'image': '/storage/x.webp'},
+        {'image': ''},
+      ],
+    }, 'https://shop.harboureg.com');
+    expect(b.map((e) => e.imageUrl), [
+      'https://shop.harboureg.com/storage/themes/default/sections/14/hero-en.webp',
+      'https://shop.harboureg.com/storage/x.webp',
+    ]);
+  });
 }

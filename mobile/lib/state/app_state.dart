@@ -3,6 +3,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/api_client.dart';
+import '../config.dart';
 import '../models/models.dart';
 
 /// App-wide state: language, signed-in customer, cart, and every call to the store API.
@@ -161,6 +162,12 @@ class AppState extends ChangeNotifier {
       });
 
   Future<Product> product(int id) async => Product.fromJson(await api.get('/shop/products/$id') as Map<String, dynamic>);
+
+  /// Home banner photos managed in the store admin (Appearance > image carousel), in the current language.
+  Future<List<HomeBanner>> homeBanners() async {
+    final data = await api.get('/harbouredge/home-banners');
+    return HomeBanner.fromBannersResponse(data, AppConfig.baseUrl);
+  }
 
   // ---------------------------------------------------------------- live refresh
 

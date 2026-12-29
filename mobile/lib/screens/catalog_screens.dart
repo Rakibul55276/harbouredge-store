@@ -332,18 +332,38 @@ class PromoCarousel extends StatefulWidget {
   State<PromoCarousel> createState() => _PromoCarouselState();
 }
 
-class _PromoCarouselState extends State<PromoCarousel> {
+class _PromoCarouselState extends State<PromoCarousel> with LiveRefresh {
   final _controller = PageController(viewportFraction: 0.9);
   int _page = 0;
+  int _count = 3;
   Timer? _timer;
+  List<HomeBanner> _photos = const [];
+  String? _locale;
 
   @override
   void initState() {
     super.initState();
     _timer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!_controller.hasClients) return;
-      _controller.animateToPage((_page + 1) % 3, duration: const Duration(milliseconds: 450), curve: Curves.easeOutCubic);
+      if (!_controller.hasClients || _count < 2) return;
+      _controller.animateToPage((_page + 1) % _count, duration: const Duration(milliseconds: 450), curve: Curves.easeOutCubic);
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final locale = context.select<AppState, String>((a) => a.locale);
+    if (locale != _locale) {
+      _locale = locale;
+      onLiveRefresh();
+    }
+  }
+
+  @override
+  void onLiveRefresh() {
+    context.read<AppState>().homeBanners().then((b) {
+      if (mounted) setState(() => _photos = b);
+    }).catchError((_) {});
   }
 
   @override
@@ -355,7 +375,41 @@ class _PromoCarouselState extends State<PromoCarousel> {
 
   @override
   Widget build(BuildContext context) {
-    final banners = [
+    final photoBanners = [
+      for (final b in _photos)
+        Material(
+          borderRadius: BorderRadius.circular(22),
+          clipBehavior: Clip.antiAlias,
+          color: const Color(0xFFE6EAF0),
+          child: InkWell(
+            onTap: () => openProducts(context, title: b.title.isEmpty ? context.tr('home.explore') : b.title),
+            child: Stack(fit: StackFit.expand, children: [
+              NetImage(b.imageUrl, fit: BoxFit.cover),
+              if (b.title.isNotEmpty)
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0x00000000), Color(0x00000000), Color(0x99000000)],
+                    ),
+                  ),
+                ),
+              if (b.title.isNotEmpty)
+                PositionedDirectional(
+                  start: 16,
+                  end: 16,
+                  bottom: 12,
+                  child: Text(b.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
+                ),
+            ]),
+          ),
+        ),
+    ];
+    final banners = photoBanners.isNotEmpty ? photoBanners : [
       _Promo(
         colors: const [Color(0xFF14161F), Color(0xFF3A3F52)],
         icon: Icons.verified_user_rounded,
@@ -384,9 +438,10 @@ class _PromoCarouselState extends State<PromoCarousel> {
         dark: true,
       ),
     ];
+    _count = banners.length;
     return Column(children: [
       SizedBox(
-        height: 150,
+        height: photoBanners.isNotEmpty ? (MediaQuery.sizeOf(context).width * 0.9 - 10) * 9 / 21 : 150,
         child: PageView.builder(
           controller: _controller,
           itemCount: banners.length,

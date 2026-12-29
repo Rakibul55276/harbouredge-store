@@ -16,6 +16,16 @@ subprojects {
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 }
 subprojects {
+    val raiseCompileSdk: Project.() -> Unit = {
+        extensions.findByType(com.android.build.api.dsl.LibraryExtension::class.java)?.let { android ->
+            if ((android.compileSdk ?: 0) < 36) {
+                android.compileSdk = 36
+            }
+        }
+    }
+    if (state.executed) raiseCompileSdk() else afterEvaluate { raiseCompileSdk() }
+}
+subprojects {
     project.evaluationDependsOn(":app")
 }
 

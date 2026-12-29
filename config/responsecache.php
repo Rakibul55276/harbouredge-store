@@ -39,9 +39,11 @@ return [
 
     /*
      * When using the default CacheRequestFilter this setting controls the
-     * default number of seconds responses must be cached.
+     * default number of seconds responses must be cached. Saving in the admin clears the affected
+     * pages at once; this short lifetime also catches changes that are not saves, such as a sale
+     * price reaching its start or end date.
      */
-    'cache_lifetime_in_seconds' => (int) env('RESPONSE_CACHE_LIFETIME', 60 * 60 * 24 * 7),
+    'cache_lifetime_in_seconds' => (int) env('RESPONSE_CACHE_LIFETIME', 60 * 10),
 
     /*
      * This setting determines if a http header named with the cache time

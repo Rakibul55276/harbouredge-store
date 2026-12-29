@@ -53,3 +53,5 @@ pubspec.lock
 
 # Built APK copied by build-apk.bat
 HarbourEdge.apk
+# Store app key for Build-HarbourEdge-APK.cmd (never commit: the repo is public)
+harbouredge-app-key.txt

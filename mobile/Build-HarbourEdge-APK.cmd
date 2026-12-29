@@ -1,7 +1,8 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-set "KEYFILE=%USERPROFILE%\harbouredge-app-key.txt"
+set "KEYFILE=%~dp0harbouredge-app-key.txt"
+if not exist "%KEYFILE%" if exist "%USERPROFILE%\harbouredge-app-key.txt" copy /y "%USERPROFILE%\harbouredge-app-key.txt" "%KEYFILE%" >nul
 if exist "%KEYFILE%" goto havekey
 echo.
 echo The app needs the store's app key once.

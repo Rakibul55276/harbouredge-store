@@ -418,6 +418,12 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The signed-in customer's store credit balance and history.
+  Future<WalletInfo> wallet() async {
+    final data = await api.get('/harbouredge/wallet') as Map<String, dynamic>;
+    return WalletInfo.fromJson(data['data'] as Map<String, dynamic>);
+  }
+
   /// One order with its status, timeline and tracking.
   Future<OrderDetail> order(int id) async {
     final data = await api.get('/harbouredge/orders/$id') as Map<String, dynamic>;

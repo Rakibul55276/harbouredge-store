@@ -17,37 +17,40 @@ class AccountScreen extends StatelessWidget {
   const AccountScreen({super.key});
 
   void _contactSheet(BuildContext context) => showModalBottomSheet(
-        context: context,
-        builder: (sheet) => SafeArea(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            ListTile(
-              leading: const Icon(Icons.chat, color: whatsappGreen),
-              title: Text(context.t('whatsapp.button')),
-              subtitle: Text('+${AppConfig.whatsapp}'),
-              onTap: () {
-                Navigator.of(sheet).pop();
-                openWhatsApp(context, message: context.tr('whatsapp.hello'));
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.phone, color: Brand.navy),
-              title: Text(context.t('contact.call')),
-              subtitle: const Text(AppConfig.phone),
-              onTap: () => openExternal(context, Uri(scheme: 'tel', path: AppConfig.phone)),
-            ),
-            ListTile(
-              leading: const Icon(Icons.email_outlined, color: Brand.navy),
-              title: Text(context.t('contact.email')),
-              subtitle: const Text(AppConfig.email),
-              onTap: () => openExternal(context, Uri(scheme: 'mailto', path: AppConfig.email)),
-            ),
-            const ListTile(
-              leading: Icon(Icons.place_outlined, color: Brand.navy),
-              title: Text('Building 7830, Al Usul St, Al Safat, Jubail 35514'),
-            ),
-          ]),
-        ),
-      );
+    context: context,
+    builder: (sheet) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.chat, color: whatsappGreen),
+            title: Text(context.t('whatsapp.button')),
+            subtitle: Text('+${AppConfig.whatsapp}'),
+            onTap: () {
+              Navigator.of(sheet).pop();
+              openWhatsApp(context, message: context.tr('whatsapp.hello'));
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.phone, color: Brand.navy),
+            title: Text(context.t('contact.call')),
+            subtitle: const Text(AppConfig.phone),
+            onTap: () => openExternal(context, Uri(scheme: 'tel', path: AppConfig.phone)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.email_outlined, color: Brand.navy),
+            title: Text(context.t('contact.email')),
+            subtitle: const Text(AppConfig.email),
+            onTap: () => openExternal(context, Uri(scheme: 'mailto', path: AppConfig.email)),
+          ),
+          const ListTile(
+            leading: Icon(Icons.place_outlined, color: Brand.navy),
+            title: Text('Building 7830, Al Usul St, Al Safat, Jubail 35514'),
+          ),
+        ],
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -63,134 +66,181 @@ class AccountScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: Brand.surface,
-      body: CustomScrollView(slivers: [
-        SliverToBoxAdapter(
-          child: Container(
-            decoration: const BoxDecoration(
-              color: Brand.amber,
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-            ),
-            padding: EdgeInsets.fromLTRB(18, MediaQuery.paddingOf(context).top + 16, 18, 22),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Text(context.t('account.title'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
-                const Spacer(),
-                _Pill(
-                  icon: Icons.translate_rounded,
-                  label: app.locale == 'ar' ? 'English' : 'العربية',
-                  onTap: () => app.setLocale(app.locale == 'ar' ? 'en' : 'ar'),
-                ),
-              ]),
-              const SizedBox(height: 18),
-              if (signedIn)
-                Row(children: [
-                  CircleAvatar(
-                    radius: 30,
-                    backgroundColor: Brand.navy,
-                    child: Text(initials, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(context.t('account.hello', {'name': app.customer!.firstName}),
-                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-                      const SizedBox(height: 2),
-                      Text(app.customer!.email, style: const TextStyle(color: Brand.navySoft)),
-                    ]),
-                  ),
-                ])
-              else ...[
-                Text(context.t('account.welcome'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-                const SizedBox(height: 4),
-                Text(context.t('account.guest'), style: const TextStyle(color: Brand.navySoft)),
-                const SizedBox(height: 14),
-                Row(children: [
-                  Expanded(
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                      onPressed: () => push(const LoginScreen()),
-                      child: Text(context.t('account.login')),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48),
-                        backgroundColor: Colors.white,
-                        foregroundColor: Brand.navy,
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Container(
+              decoration: const BoxDecoration(
+                color: Brand.amber,
+                borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+              ),
+              padding: EdgeInsets.fromLTRB(18, MediaQuery.paddingOf(context).top + 16, 18, 22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(context.t('account.title'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
+                      const Spacer(),
+                      _Pill(
+                        icon: Icons.translate_rounded,
+                        label: app.locale == 'ar' ? 'English' : 'العربية',
+                        onTap: () => app.setLocale(app.locale == 'ar' ? 'en' : 'ar'),
                       ),
-                      onPressed: () => push(const RegisterScreen()),
-                      child: Text(context.t('account.register')),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  if (signedIn)
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 30,
+                          backgroundColor: Brand.navy,
+                          child: Text(
+                            initials,
+                            style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                context.t('account.hello', {'name': app.customer!.firstName}),
+                                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(app.customer!.email, style: const TextStyle(color: Brand.navySoft)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    )
+                  else ...[
+                    Text(context.t('account.welcome'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 4),
+                    Text(context.t('account.guest'), style: const TextStyle(color: Brand.navySoft)),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                            onPressed: () => push(const LoginScreen()),
+                            child: Text(context.t('account.login')),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size.fromHeight(48),
+                              backgroundColor: Colors.white,
+                              foregroundColor: Brand.navy,
+                            ),
+                            onPressed: () => push(const RegisterScreen()),
+                            child: Text(context.t('account.register')),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            sliver: SliverGrid.count(
+              crossAxisCount: 4,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 0.82,
+              children: [
+                _QuickTile(Icons.receipt_long_rounded, context.t('account.orders'), () => needsSignIn(const OrdersScreen())),
+                _QuickTile(Icons.request_quote_rounded, context.t('account.quotes'), () => needsSignIn(const QuotesScreen())),
+                _QuickTile(
+                  Icons.favorite_rounded,
+                  context.t('nav.saved'),
+                  () => shellTab.value = 2,
+                  badge: app.favourites.isEmpty ? null : '${app.favourites.length}',
+                ),
+                _QuickTile(
+                  Icons.account_balance_wallet_rounded,
+                  context.t('wallet.title'),
+                  () => needsSignIn(const WalletScreen()),
+                ),
+              ],
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+              child: Material(
+                color: whatsappGreen,
+                borderRadius: BorderRadius.circular(18),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: () => openWhatsApp(context, message: context.tr('whatsapp.hello')),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.chat_rounded, color: Colors.white, size: 28),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                context.t('account.helpTitle'),
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16),
+                              ),
+                              Text(
+                                context.t('account.helpText'),
+                                style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: 12.5),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right_rounded, color: Colors.white),
+                      ],
                     ),
                   ),
-                ]),
-              ],
-            ]),
-          ),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-          sliver: SliverGrid.count(
-            crossAxisCount: 4,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 0.82,
-            children: [
-              _QuickTile(Icons.receipt_long_rounded, context.t('account.orders'), () => needsSignIn(const OrdersScreen())),
-              _QuickTile(Icons.request_quote_rounded, context.t('account.quotes'), () => needsSignIn(const QuotesScreen())),
-              _QuickTile(Icons.favorite_rounded, context.t('nav.saved'), () => shellTab.value = 2,
-                  badge: app.favourites.isEmpty ? null : '${app.favourites.length}'),
-              _QuickTile(Icons.shopping_bag_rounded, context.t('nav.cart'), () => shellTab.value = 3,
-                  badge: app.cartCount == 0 ? null : '${app.cartCount}'),
-            ],
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-            child: Material(
-              color: whatsappGreen,
-              borderRadius: BorderRadius.circular(18),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(18),
-                onTap: () => openWhatsApp(context, message: context.tr('whatsapp.hello')),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(children: [
-                    const Icon(Icons.chat_rounded, color: Colors.white, size: 28),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(context.t('account.helpTitle'),
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
-                        Text(context.t('account.helpText'), style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: 12.5)),
-                      ]),
-                    ),
-                    const Icon(Icons.chevron_right_rounded, color: Colors.white),
-                  ]),
                 ),
               ),
             ),
           ),
-        ),
-        SliverToBoxAdapter(
-          child: _Section(title: context.t('account.settings'), children: [
-            _Row(Icons.translate_rounded, context.t('account.languageLabel'), () => app.setLocale(app.locale == 'ar' ? 'en' : 'ar'),
-                value: app.locale == 'ar' ? 'العربية' : 'English'),
-            _Row(Icons.support_agent_rounded, context.t('account.contact'), () => _contactSheet(context)),
-            _Row(Icons.local_shipping_rounded, context.t('account.delivery'), () => _contactSheet(context),
-                value: context.t('trust.delivery')),
-          ]),
-        ),
-        if (signedIn)
           SliverToBoxAdapter(
-            child: _Section(children: [
-              _Row(Icons.logout_rounded, context.t('account.logout'), () => app.logout(), color: Brand.sale),
-            ]),
+            child: _Section(
+              title: context.t('account.settings'),
+              children: [
+                _Row(
+                  Icons.translate_rounded,
+                  context.t('account.languageLabel'),
+                  () => app.setLocale(app.locale == 'ar' ? 'en' : 'ar'),
+                  value: app.locale == 'ar' ? 'العربية' : 'English',
+                ),
+                _Row(Icons.support_agent_rounded, context.t('account.contact'), () => _contactSheet(context)),
+                _Row(
+                  Icons.local_shipping_rounded,
+                  context.t('account.delivery'),
+                  () => _contactSheet(context),
+                  value: context.t('trust.delivery'),
+                ),
+              ],
+            ),
           ),
-        const SliverToBoxAdapter(child: SizedBox(height: 110)),
-      ]),
+          if (signedIn)
+            SliverToBoxAdapter(
+              child: _Section(
+                children: [_Row(Icons.logout_rounded, context.t('account.logout'), () => app.logout(), color: Brand.sale)],
+              ),
+            ),
+          const SliverToBoxAdapter(child: SizedBox(height: 110)),
+        ],
+      ),
     );
   }
 }
@@ -204,21 +254,24 @@ class _Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: Colors.white.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(icon, size: 16, color: Brand.navy),
-              const SizedBox(width: 6),
-              Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-            ]),
-          ),
+    color: Colors.white.withValues(alpha: 0.6),
+    borderRadius: BorderRadius.circular(20),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: Brand.navy),
+            const SizedBox(width: 6),
+            Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _QuickTile extends StatelessWidget {
@@ -231,31 +284,36 @@ class _QuickTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Badge(
-              isLabelVisible: badge != null,
-              label: Text(badge ?? ''),
-              backgroundColor: Brand.sale,
-              child: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: Brand.amberSoft, borderRadius: BorderRadius.circular(14)),
-                child: Icon(icon, color: Brand.navy),
-              ),
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(18),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: onTap,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Badge(
+            isLabelVisible: badge != null,
+            label: Text(badge ?? ''),
+            backgroundColor: Brand.sale,
+            child: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: Brand.amberSoft, borderRadius: BorderRadius.circular(14)),
+              child: Icon(icon, color: Brand.navy),
             ),
-            const SizedBox(height: 8),
-            Text(label,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, height: 1.15)),
-          ]),
-        ),
-      );
+          ),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, height: 1.15),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _Section extends StatelessWidget {
@@ -266,25 +324,30 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (title != null)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
-              child: Text(title!, style: const TextStyle(color: Brand.grey, fontWeight: FontWeight.w800, fontSize: 13)),
+    padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (title != null)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
+            child: Text(
+              title!,
+              style: const TextStyle(color: Brand.grey, fontWeight: FontWeight.w800, fontSize: 13),
             ),
-          Container(
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
-            clipBehavior: Clip.antiAlias,
-            child: Column(children: [
-              for (var i = 0; i < children.length; i++) ...[
-                if (i > 0) const Divider(indent: 56, height: 1),
-                children[i],
-              ],
-            ]),
           ),
-        ]),
-      );
+        Container(
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (var i = 0; i < children.length; i++) ...[if (i > 0) const Divider(indent: 56, height: 1), children[i]],
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _Row extends StatelessWidget {
@@ -298,14 +361,20 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListTile(
-        onTap: onTap,
-        leading: Icon(icon, color: color ?? Brand.navy),
-        title: Text(title, style: TextStyle(fontWeight: FontWeight.w700, color: color)),
-        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (value != null) Text(value!, style: const TextStyle(color: Brand.grey, fontSize: 13)),
-          const Icon(Icons.chevron_right_rounded, color: Brand.grey),
-        ]),
-      );
+    onTap: onTap,
+    leading: Icon(icon, color: color ?? Brand.navy),
+    title: Text(
+      title,
+      style: TextStyle(fontWeight: FontWeight.w700, color: color),
+    ),
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (value != null) Text(value!, style: const TextStyle(color: Brand.grey, fontSize: 13)),
+        const Icon(Icons.chevron_right_rounded, color: Brand.grey),
+      ],
+    ),
+  );
 }
 
 class LoginScreen extends StatefulWidget {
@@ -344,30 +413,33 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(context.t('account.login'))),
-      body: ListView(padding: const EdgeInsets.all(20), children: [
-        TextField(
-          controller: _email,
-          keyboardType: TextInputType.emailAddress,
-          decoration: InputDecoration(labelText: context.t('checkout.email')),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _password,
-          obscureText: true,
-          decoration: InputDecoration(labelText: context.t('login.password')),
-          onSubmitted: (_) => _login(),
-        ),
-        Align(
-          alignment: AlignmentDirectional.centerEnd,
-          child: TextButton(onPressed: _forgot, child: Text(context.t('login.forgot'))),
-        ),
-        FilledButton(onPressed: _busy ? null : _login, child: Text(context.t('account.login'))),
-        const SizedBox(height: 12),
-        TextButton(
-          onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const RegisterScreen())),
-          child: Text(context.t('login.no.account')),
-        ),
-      ]),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          TextField(
+            controller: _email,
+            keyboardType: TextInputType.emailAddress,
+            decoration: InputDecoration(labelText: context.t('checkout.email')),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _password,
+            obscureText: true,
+            decoration: InputDecoration(labelText: context.t('login.password')),
+            onSubmitted: (_) => _login(),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(onPressed: _forgot, child: Text(context.t('login.forgot'))),
+          ),
+          FilledButton(onPressed: _busy ? null : _login, child: Text(context.t('account.login'))),
+          const SizedBox(height: 12),
+          TextButton(
+            onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const RegisterScreen())),
+            child: Text(context.t('login.no.account')),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -394,12 +466,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _busy = true);
     try {
       await context.read<AppState>().register(
-            firstName: _first.text.trim(),
-            lastName: _last.text.trim(),
-            email: _email.text.trim(),
-            phone: _phone.text.trim(),
-            password: _password.text,
-          );
+        firstName: _first.text.trim(),
+        lastName: _last.text.trim(),
+        email: _email.text.trim(),
+        phone: _phone.text.trim(),
+        password: _password.text,
+      );
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (mounted) showError(context, e);
@@ -411,30 +483,38 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     String? req(String? v) => (v == null || v.trim().isEmpty) ? context.tr('checkout.required') : null;
-    Widget field(TextEditingController c, String label, {bool secret = false, TextInputType? type, String? Function(String?)? v}) =>
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: TextFormField(
-            controller: c,
-            obscureText: secret,
-            keyboardType: type,
-            decoration: InputDecoration(labelText: context.t(label)),
-            validator: v ?? req,
-          ),
-        );
+    Widget field(
+      TextEditingController c,
+      String label, {
+      bool secret = false,
+      TextInputType? type,
+      String? Function(String?)? v,
+    }) => Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextFormField(
+        controller: c,
+        obscureText: secret,
+        keyboardType: type,
+        decoration: InputDecoration(labelText: context.t(label)),
+        validator: v ?? req,
+      ),
+    );
     return Scaffold(
       appBar: AppBar(title: Text(context.t('account.register'))),
       body: Form(
         key: _form,
-        child: ListView(padding: const EdgeInsets.all(20), children: [
-          field(_first, 'checkout.first'),
-          field(_last, 'checkout.last'),
-          field(_email, 'checkout.email', type: TextInputType.emailAddress),
-          field(_phone, 'checkout.phone', type: TextInputType.phone),
-          field(_password, 'login.password', secret: true, v: (v) => (v == null || v.length < 8) ? '8+' : null),
-          field(_confirm, 'login.confirm', secret: true, v: (v) => v != _password.text ? '≠' : null),
-          FilledButton(onPressed: _busy ? null : _register, child: Text(context.t('account.register'))),
-        ]),
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            field(_first, 'checkout.first'),
+            field(_last, 'checkout.last'),
+            field(_email, 'checkout.email', type: TextInputType.emailAddress),
+            field(_phone, 'checkout.phone', type: TextInputType.phone),
+            field(_password, 'login.password', secret: true, v: (v) => (v == null || v.length < 8) ? '8+' : null),
+            field(_confirm, 'login.confirm', secret: true, v: (v) => v != _password.text ? '≠' : null),
+            FilledButton(onPressed: _busy ? null : _register, child: Text(context.t('account.register'))),
+          ],
+        ),
       ),
     );
   }
@@ -473,16 +553,24 @@ class _OrdersScreenState extends State<OrdersScreen> with LiveRefresh {
                   final o = orders[i];
                   return Card(
                     child: ListTile(
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: o.id))),
+                      onTap: () =>
+                          Navigator.of(context).push(MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: o.id))),
                       title: Text('#${o.incrementId}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: Text([
-                        if (o.createdAt != null) date.format(o.createdAt!),
-                        context.t('orderStatus.${o.status}') == 'orderStatus.${o.status}' ? o.status : context.t('orderStatus.${o.status}'),
-                      ].join(' · ')),
-                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text(o.formattedGrandTotal, style: const TextStyle(fontWeight: FontWeight.bold)),
-                        const Icon(Icons.chevron_right),
-                      ]),
+                      subtitle: Text(
+                        [
+                          if (o.createdAt != null) date.format(o.createdAt!),
+                          context.t('orderStatus.${o.status}') == 'orderStatus.${o.status}'
+                              ? o.status
+                              : context.t('orderStatus.${o.status}'),
+                        ].join(' · '),
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(o.formattedGrandTotal, style: const TextStyle(fontWeight: FontWeight.bold)),
+                          const Icon(Icons.chevron_right),
+                        ],
+                      ),
                     ),
                   );
                 },
@@ -523,12 +611,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with LiveRefresh 
   void onLiveRefresh() => swapWhenLoaded<OrderDetail>(this, context.read<AppState>().order(widget.orderId), (f) => _future = f);
 
   (Color, Color) _badge(String status) => switch (status) {
-        'delivered' => (const Color(0xFFDCFCE7), const Color(0xFF15803D)),
-        'shipped' => (const Color(0xFFDBEAFE), const Color(0xFF1D4ED8)),
-        'confirmed' => (const Color(0xFFE0E7FF), const Color(0xFF4338CA)),
-        'canceled' || 'refunded' => (const Color(0xFFFEE2E2), const Color(0xFFB91C1C)),
-        _ => (const Color(0xFFFEF3C7), const Color(0xFFB45309)),
-      };
+    'delivered' => (const Color(0xFFDCFCE7), const Color(0xFF15803D)),
+    'shipped' => (const Color(0xFFDBEAFE), const Color(0xFF1D4ED8)),
+    'confirmed' => (const Color(0xFFE0E7FF), const Color(0xFF4338CA)),
+    'canceled' || 'refunded' => (const Color(0xFFFEE2E2), const Color(0xFFB91C1C)),
+    _ => (const Color(0xFFFEF3C7), const Color(0xFFB45309)),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -545,97 +633,274 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with LiveRefresh 
               setState(() => _future = next);
               await next;
             },
-            child: ListView(padding: const EdgeInsets.all(14), children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      Text('#${order.incrementId}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                      const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
-                        child: Text(order.statusLabel, style: TextStyle(color: fg, fontWeight: FontWeight.w600)),
-                      ),
-                    ]),
-                    const SizedBox(height: 14),
-                    for (final (i, step) in order.steps.indexed)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          CircleAvatar(
-                            radius: 14,
-                            backgroundColor: step.done ? Brand.navy : const Color(0xFFF4F4F5),
-                            child: step.done
-                                ? const Icon(Icons.check, size: 16, color: Colors.white)
-                                : Text('${i + 1}', style: const TextStyle(fontSize: 12, color: Brand.grey)),
+            child: ListView(
+              padding: const EdgeInsets.all(14),
+              children: [
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text('#${order.incrementId}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                            const Spacer(),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
+                              child: Text(
+                                order.statusLabel,
+                                style: TextStyle(color: fg, fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        for (final (i, step) in order.steps.indexed)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                CircleAvatar(
+                                  radius: 14,
+                                  backgroundColor: step.done ? Brand.navy : const Color(0xFFF4F4F5),
+                                  child: step.done
+                                      ? const Icon(Icons.check, size: 16, color: Colors.white)
+                                      : Text('${i + 1}', style: const TextStyle(fontSize: 12, color: Brand.grey)),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        step.label,
+                                        style: TextStyle(fontWeight: FontWeight.w600, color: step.done ? null : Brand.grey),
+                                      ),
+                                      if (step.date != null)
+                                        Text(step.date!, style: const TextStyle(fontSize: 12, color: Brand.grey)),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(step.label,
-                                  style: TextStyle(fontWeight: FontWeight.w600, color: step.done ? null : Brand.grey)),
-                              if (step.date != null) Text(step.date!, style: const TextStyle(fontSize: 12, color: Brand.grey)),
-                            ]),
+                        for (final s in order.shipments)
+                          Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.only(top: 4),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(10)),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(context.t('orderDetail.shipment'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                                if (s.carrier != null) Text('${context.t('orderDetail.carrier')}: ${s.carrier}'),
+                                if (s.trackNumber != null)
+                                  SelectableText(
+                                    '${context.t('orderDetail.tracking')}: ${s.trackNumber}',
+                                    style: const TextStyle(fontWeight: FontWeight.w600),
+                                  ),
+                                if (s.date != null) Text(s.date!, style: const TextStyle(fontSize: 12, color: Brand.grey)),
+                              ],
+                            ),
                           ),
-                        ]),
-                      ),
-                    for (final s in order.shipments)
-                      Container(
-                        width: double.infinity,
-                        margin: const EdgeInsets.only(top: 4),
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(10)),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(context.t('orderDetail.shipment'), style: const TextStyle(fontWeight: FontWeight.bold)),
-                          if (s.carrier != null) Text('${context.t('orderDetail.carrier')}: ${s.carrier}'),
-                          if (s.trackNumber != null)
-                            SelectableText('${context.t('orderDetail.tracking')}: ${s.trackNumber}',
-                                style: const TextStyle(fontWeight: FontWeight.w600)),
-                          if (s.date != null) Text(s.date!, style: const TextStyle(fontSize: 12, color: Brand.grey)),
-                        ]),
-                      ),
-                  ]),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    for (final item in order.items)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Row(children: [
-                          Expanded(child: Text('${item.qty} × ${item.name}')),
-                          Text(item.formattedTotal),
-                        ]),
-                      ),
-                    const Divider(),
-                    Row(children: [
-                      Text(context.t('cart.total'), style: const TextStyle(fontWeight: FontWeight.bold)),
-                      const Spacer(),
-                      Text(order.formattedGrandTotal, style: const TextStyle(fontWeight: FontWeight.bold)),
-                    ]),
-                    if (order.paymentTitle.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text('${context.t('orderDetail.payment')}: ${order.paymentTitle}', style: const TextStyle(color: Brand.grey)),
-                    ],
-                    if (order.shippingTitle.isNotEmpty)
-                      Text('${context.t('orderDetail.delivery')}: ${order.shippingTitle}', style: const TextStyle(color: Brand.grey)),
-                    if (order.note != null && order.note!.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text('${context.t('orderDetail.note')}: ${order.note}'),
-                    ],
-                  ]),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final item in order.items)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Row(
+                              children: [
+                                Expanded(child: Text('${item.qty} × ${item.name}')),
+                                Text(item.formattedTotal),
+                              ],
+                            ),
+                          ),
+                        const Divider(),
+                        Row(
+                          children: [
+                            Text(context.t('cart.total'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                            const Spacer(),
+                            Text(order.formattedGrandTotal, style: const TextStyle(fontWeight: FontWeight.bold)),
+                          ],
+                        ),
+                        if (order.paymentTitle.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            '${context.t('orderDetail.payment')}: ${order.paymentTitle}',
+                            style: const TextStyle(color: Brand.grey),
+                          ),
+                        ],
+                        if (order.shippingTitle.isNotEmpty)
+                          Text(
+                            '${context.t('orderDetail.delivery')}: ${order.shippingTitle}',
+                            style: const TextStyle(color: Brand.grey),
+                          ),
+                        if (order.note != null && order.note!.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Text('${context.t('orderDetail.note')}: ${order.note}'),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ]),
+              ],
+            ),
           );
         },
       ),
     );
   }
+}
+
+class WalletScreen extends StatefulWidget {
+  const WalletScreen({super.key});
+
+  @override
+  State<WalletScreen> createState() => _WalletScreenState();
+}
+
+class _WalletScreenState extends State<WalletScreen> with LiveRefresh {
+  late Future<WalletInfo> _future = context.read<AppState>().wallet();
+
+  @override
+  void onLiveRefresh() => swapWhenLoaded<WalletInfo>(this, context.read<AppState>().wallet(), (f) => _future = f);
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: Brand.surface,
+    appBar: AppBar(title: Text(context.t('wallet.title'))),
+    body: AsyncView<WalletInfo>(
+      future: _future,
+      onRetry: () => setState(() => _future = context.read<AppState>().wallet()),
+      builder: (context, wallet) {
+        return RefreshIndicator(
+          onRefresh: () async => onLiveRefresh(),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(colors: [Brand.navy, Color(0xFF2B2F3F)]),
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(context.t('wallet.balance'), style: const TextStyle(color: Color(0xCCFFFFFF))),
+                          const SizedBox(height: 6),
+                          Text(
+                            wallet.formattedBalance,
+                            style: const TextStyle(color: Brand.amber, fontSize: 32, fontWeight: FontWeight.w900),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(context.t('wallet.subtitle'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 12.5)),
+                        ],
+                      ),
+                    ),
+                    const CircleAvatar(
+                      radius: 28,
+                      backgroundColor: Brand.amber,
+                      child: Icon(Icons.account_balance_wallet_rounded, color: Brand.navy, size: 28),
+                    ),
+                  ],
+                ),
+              ),
+              if (wallet.paymentEnabled) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.info_outline_rounded, color: Brand.navy),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(context.t('wallet.how'), style: const TextStyle(fontSize: 13))),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 20),
+              Text(context.t('wallet.history'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 8),
+              if (wallet.entries.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 28),
+                  child: Column(
+                    children: [
+                      Text(
+                        context.t('wallet.empty'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Brand.navySoft),
+                      ),
+                      const SizedBox(height: 14),
+                      FilledButton(
+                        onPressed: () {
+                          Navigator.of(context).popUntil((r) => r.isFirst);
+                          shellTab.value = 0;
+                        },
+                        child: Text(context.t('wallet.shop')),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                Material(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: [
+                      for (final (i, e) in wallet.entries.indexed) ...[
+                        if (i > 0) const Divider(height: 1, indent: 64),
+                        ListTile(
+                          leading: CircleAvatar(
+                            backgroundColor: e.isCredit ? const Color(0xFFDCFCE7) : const Color(0xFFF4F4F5),
+                            child: Icon(
+                              e.isCredit ? Icons.south_west_rounded : Icons.north_east_rounded,
+                              color: e.isCredit ? const Color(0xFF15803D) : Brand.navy,
+                              size: 20,
+                            ),
+                          ),
+                          title: Text(e.label, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          subtitle: Text(
+                            [e.reason, e.date].where((v) => v.isNotEmpty).join(' · '),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: Text(
+                            e.formattedAmount,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              color: e.isCredit ? const Color(0xFF15803D) : Brand.navy,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    ),
+  );
 }
 
 class QuotesScreen extends StatefulWidget {
@@ -700,9 +965,9 @@ class _QuoteRequestScreenState extends State<QuoteRequestScreen> {
     } catch (e) {
       if (!mounted) return;
       final forbidden = e.toString().isNotEmpty && (e as dynamic).status == 403;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(forbidden ? context.tr('quote.company') : errorText(context, e))),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(forbidden ? context.tr('quote.company') : errorText(context, e))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -712,18 +977,24 @@ class _QuoteRequestScreenState extends State<QuoteRequestScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(context.t('product.quote'))),
-      body: ListView(padding: const EdgeInsets.all(20), children: [
-        TextField(controller: _name, decoration: InputDecoration(labelText: context.t('quote.name'))),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _description,
-          maxLines: 5,
-          maxLength: 1000,
-          decoration: InputDecoration(labelText: context.t('quote.description'), alignLabelWithHint: true),
-        ),
-        const SizedBox(height: 8),
-        FilledButton(onPressed: _busy ? null : _send, child: Text(context.t('quote.send'))),
-      ]),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          TextField(
+            controller: _name,
+            decoration: InputDecoration(labelText: context.t('quote.name')),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _description,
+            maxLines: 5,
+            maxLength: 1000,
+            decoration: InputDecoration(labelText: context.t('quote.description'), alignLabelWithHint: true),
+          ),
+          const SizedBox(height: 8),
+          FilledButton(onPressed: _busy ? null : _send, child: Text(context.t('quote.send'))),
+        ],
+      ),
     );
   }
 }

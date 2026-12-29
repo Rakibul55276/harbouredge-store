@@ -229,4 +229,13 @@
             width: 180px;
         }
     }
+    .he-wallet-card{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:24px;border-radius:24px;background:linear-gradient(135deg,#14161F 0%,#2B2F3F 100%);color:#fff;box-shadow:0 12px 30px rgba(20,22,31,.18)}
+    .he-wallet-label{font-size:14px;opacity:.8}
+    .he-wallet-amount{font-family:Poppins,sans-serif;font-size:36px;font-weight:700;color:#FFC72C;line-height:1.2;margin:6px 0}
+    .he-wallet-sub{font-size:13px;opacity:.75}
+    .he-wallet-icon{display:grid;place-items:center;width:64px;height:64px;flex:0 0 64px;border-radius:9999px;background:#FFC72C;color:#14161F;font-size:32px}
+    .he-wallet-dot{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:9999px;font-weight:700}
+    .he-wallet-dot.is-in{background:#DCFCE7;color:#15803D}
+    .he-wallet-dot.is-out{background:#F4F4F5;color:#3F3F46}
+    @media (max-width:767px){.he-wallet-amount{font-size:28px}.he-wallet-icon{width:52px;height:52px;flex-basis:52px;font-size:26px}}
 </style>

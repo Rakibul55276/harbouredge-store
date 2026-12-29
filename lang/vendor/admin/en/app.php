@@ -25,6 +25,20 @@ return [
     ],
 
     'harbouredge' => [
+        'wallet' => [
+            'title'     => 'Wallet (store credit)',
+            'balance'   => 'Balance',
+            'add'       => 'Add credit',
+            'deduct'    => 'Deduct credit',
+            'amount'    => 'Amount (SAR)',
+            'reason'    => 'Reason the customer will see',
+            'reason-placeholder' => 'e.g. Welcome bonus, Refund for order #1024',
+            'save'      => 'Save',
+            'recent'    => 'Recent activity',
+            'none'      => 'No activity yet.',
+            'saved'     => 'Wallet updated. New balance: :balance',
+            'too-much'  => 'You cannot deduct more than the customer’s balance.',
+        ],
         'fulfilment' => [
             'title'           => 'Fulfilment',
             'next'            => 'Next step',

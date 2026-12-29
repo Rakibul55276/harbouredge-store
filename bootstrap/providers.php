@@ -8,6 +8,7 @@ use App\Providers\AppServiceProvider;
 use App\Quotes\QuoteApiServiceProvider;
 use App\Shipping\Saudi\SaudiShippingServiceProvider;
 use App\Storefront\StorefrontServiceProvider;
+use App\Wallet\WalletServiceProvider;
 use Webkul\Admin\Providers\AdminServiceProvider;
 use Webkul\Attribute\Providers\AttributeServiceProvider;
 use Webkul\B2BSuite\Providers\B2BSuiteServiceProvider;
@@ -110,6 +111,7 @@ return [
     CatalogServiceProvider::class,
     CheckoutExtrasServiceProvider::class,
     OrderTrackingServiceProvider::class,
+    WalletServiceProvider::class,
 
     /*
      * B2B Suite queries the store config while booting, so it is only loaded once the base store

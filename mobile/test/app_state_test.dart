@@ -66,18 +66,46 @@ void main() {
       'price': 100,
       'superAttributes': [
         {
-          'id': 23, 'code': 'color', 'label': 'Colour',
-          'options': [{'id': 1, 'label': 'Navy', 'swatchValue': '#1f2a44'}, {'id': 2, 'label': 'Orange'}],
+          'id': 23,
+          'code': 'color',
+          'label': 'Colour',
+          'options': [
+            {'id': 1, 'label': 'Navy', 'swatchValue': '#1f2a44'},
+            {'id': 2, 'label': 'Orange'},
+          ],
         },
         {
-          'id': 24, 'code': 'size', 'label': 'Size',
-          'options': [{'id': 6, 'label': 'M'}, {'id': 7, 'label': 'L'}],
+          'id': 24,
+          'code': 'size',
+          'label': 'Size',
+          'options': [
+            {'id': 6, 'label': 'M'},
+            {'id': 7, 'label': 'L'},
+          ],
         },
       ],
       'variants': [
-        {'id': 91, 'price': 110, 'formattedPrice': 'SAR 110.00', 'isSaleable': true, 'superAttributeOptions': {'color': 1, 'size': 6}},
-        {'id': 92, 'price': 120, 'formattedPrice': 'SAR 120.00', 'isSaleable': false, 'superAttributeOptions': {'color': 1, 'size': 7}},
-        {'id': 93, 'price': 115, 'formattedPrice': 'SAR 115.00', 'isSaleable': true, 'superAttributeOptions': {'color': 2, 'size': 7}},
+        {
+          'id': 91,
+          'price': 110,
+          'formattedPrice': 'SAR 110.00',
+          'isSaleable': true,
+          'superAttributeOptions': {'color': 1, 'size': 6},
+        },
+        {
+          'id': 92,
+          'price': 120,
+          'formattedPrice': 'SAR 120.00',
+          'isSaleable': false,
+          'superAttributeOptions': {'color': 1, 'size': 7},
+        },
+        {
+          'id': 93,
+          'price': 115,
+          'formattedPrice': 'SAR 115.00',
+          'isSaleable': true,
+          'superAttributeOptions': {'color': 2, 'size': 7},
+        },
       ],
     });
 
@@ -114,13 +142,18 @@ void main() {
 
   test('reads home banner photos from the admin image carousel', () {
     final data = [
-      {'type': 'category_carousel', 'status': 1, 'translation': {'options': '{}'}},
+      {
+        'type': 'category_carousel',
+        'status': 1,
+        'translation': {'options': '{}'},
+      },
       {
         'type': 'image_carousel',
         'status': 1,
         'sortOrder': 1,
         'translation': {
-          'options': '{"images":[{"image":"storage/theme/1/hero.webp","title":"Safety boots","link":"/foot"},'
+          'options':
+              '{"images":[{"image":"storage/theme/1/hero.webp","title":"Safety boots","link":"/foot"},'
               '{"image":"https://cdn.example.com/b.jpg"},{"image":""}]}',
         },
       },
@@ -145,5 +178,34 @@ void main() {
       'https://shop.harboureg.com/storage/themes/default/sections/14/hero-en.webp',
       'https://shop.harboureg.com/storage/x.webp',
     ]);
+  });
+
+  test('reads the wallet balance and history', () {
+    final w = WalletInfo.fromJson({
+      'balance': 109.5,
+      'formatted_balance': 'SAR 109.50',
+      'payment_enabled': true,
+      'transactions': [
+        {
+          'amount': -40.5,
+          'formatted_amount': '−SAR 40.50',
+          'label': 'Order payment',
+          'reason': 'Payment for order #12',
+          'date': '29 Dec 2026',
+        },
+        {
+          'amount': 150,
+          'formatted_amount': '+SAR 150.00',
+          'label': 'Credit added',
+          'reason': 'Welcome bonus',
+          'date': '28 Dec 2026',
+        },
+      ],
+    });
+    expect(w.balance, 109.5);
+    expect(w.paymentEnabled, isTrue);
+    expect(w.entries.map((e) => e.isCredit), [false, true]);
+    expect(w.entries.last.reason, 'Welcome bonus');
+    expect(WalletInfo.fromJson({}).entries, isEmpty);
   });
 }

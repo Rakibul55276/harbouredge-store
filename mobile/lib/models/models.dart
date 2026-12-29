@@ -36,15 +36,12 @@ class Category {
   }
 
   factory Category.fromJson(Map<String, dynamic> j) => Category(
-        id: _i(j['id']),
-        name: _s((j['translation'] as Map?)?['name'] ?? j['name']),
-        logoUrl: _img(j['logoUrl'] ?? j['logo_url']),
-        bannerUrl: _img(j['bannerUrl'] ?? j['banner_url']),
-        children: ((j['children'] as List?) ?? const [])
-            .whereType<Map<String, dynamic>>()
-            .map(Category.fromJson)
-            .toList(),
-      );
+    id: _i(j['id']),
+    name: _s((j['translation'] as Map?)?['name'] ?? j['name']),
+    logoUrl: _img(j['logoUrl'] ?? j['logo_url']),
+    bannerUrl: _img(j['bannerUrl'] ?? j['banner_url']),
+    children: ((j['children'] as List?) ?? const []).whereType<Map<String, dynamic>>().map(Category.fromJson).toList(),
+  );
 }
 
 class Product {
@@ -138,10 +135,7 @@ class Product {
           .map(ProductOption.fromJson)
           .where((o) => o.choices.isNotEmpty)
           .toList(),
-      variants: ((j['variants'] as List?) ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map(ProductVariant.fromJson)
-          .toList(),
+      variants: ((j['variants'] as List?) ?? const []).whereType<Map<String, dynamic>>().map(ProductVariant.fromJson).toList(),
     );
   }
 }
@@ -158,11 +152,11 @@ class ProductOption {
   bool get isColour => code.toLowerCase().contains('colo');
 
   factory ProductOption.fromJson(Map<String, dynamic> j) => ProductOption(
-        id: _i(j['id']),
-        code: _s(j['code']),
-        label: _s(j['label']).isEmpty ? _s(j['code']) : _s(j['label']),
-        choices: ((j['options'] as List?) ?? const []).whereType<Map<String, dynamic>>().map(OptionChoice.fromJson).toList(),
-      );
+    id: _i(j['id']),
+    code: _s(j['code']),
+    label: _s(j['label']).isEmpty ? _s(j['code']) : _s(j['label']),
+    choices: ((j['options'] as List?) ?? const []).whereType<Map<String, dynamic>>().map(OptionChoice.fromJson).toList(),
+  );
 }
 
 class OptionChoice {
@@ -226,14 +220,21 @@ class ProductExtra {
   final DateTime? dealEndsAt;
 
   factory ProductExtra.fromJson(Map<String, dynamic> j) => ProductExtra(
-        rating: _d(j['rating']),
-        reviews: _i(j['reviews']),
-        dealEndsAt: j['deal_ends_at'] == null ? null : DateTime.tryParse('${j['deal_ends_at']}'),
-      );
+    rating: _d(j['rating']),
+    reviews: _i(j['reviews']),
+    dealEndsAt: j['deal_ends_at'] == null ? null : DateTime.tryParse('${j['deal_ends_at']}'),
+  );
 }
 
 class Review {
-  Review({required this.id, required this.name, required this.title, required this.rating, required this.comment, this.createdAt});
+  Review({
+    required this.id,
+    required this.name,
+    required this.title,
+    required this.rating,
+    required this.comment,
+    this.createdAt,
+  });
 
   final int id;
   final String name;
@@ -243,13 +244,13 @@ class Review {
   final DateTime? createdAt;
 
   factory Review.fromJson(Map<String, dynamic> j) => Review(
-        id: _i(j['id']),
-        name: _s(j['name']),
-        title: _s(j['title']),
-        rating: _i(j['rating']).clamp(0, 5),
-        comment: plainText(_s(j['comment'])),
-        createdAt: DateTime.tryParse(_s(j['createdAt'] ?? j['created_at'])),
-      );
+    id: _i(j['id']),
+    name: _s(j['name']),
+    title: _s(j['title']),
+    rating: _i(j['rating']).clamp(0, 5),
+    comment: plainText(_s(j['comment'])),
+    createdAt: DateTime.tryParse(_s(j['createdAt'] ?? j['created_at'])),
+  );
 }
 
 class CartItem {
@@ -318,10 +319,10 @@ class ItemSaving {
   final int percent;
 
   factory ItemSaving.fromJson(Map<String, dynamic> j) => ItemSaving(
-        formattedRegularPrice: _s(j['formatted_regular_price']),
-        formattedSaving: _s(j['formatted_saving']),
-        percent: _i(j['percent']),
-      );
+    formattedRegularPrice: _s(j['formatted_regular_price']),
+    formattedSaving: _s(j['formatted_saving']),
+    percent: _i(j['percent']),
+  );
 }
 
 class Cart {
@@ -354,18 +355,18 @@ class Cart {
   bool get isEmpty => items.isEmpty;
 
   factory Cart.fromJson(Map<String, dynamic> j) => Cart(
-        id: _i(j['id']),
-        items: ((j['items'] as List?) ?? const []).whereType<Map<String, dynamic>>().map(CartItem.fromJson).toList(),
-        itemsQty: _i(j['itemsQty'] ?? j['itemsCount']),
-        formattedSubtotal: _s(j['formattedSubtotal']),
-        formattedTax: _s(j['formattedTaxTotal'] ?? j['formattedTaxAmount']),
-        formattedShipping: _s(j['formattedShippingAmount']),
-        formattedDiscount: _s(j['formattedDiscountAmount']),
-        formattedGrandTotal: _s(j['formattedGrandTotal']),
-        grandTotal: _d(j['grandTotal']),
-        couponCode: j['couponCode'] as String?,
-        cartToken: j['cartToken'] as String?,
-      );
+    id: _i(j['id']),
+    items: ((j['items'] as List?) ?? const []).whereType<Map<String, dynamic>>().map(CartItem.fromJson).toList(),
+    itemsQty: _i(j['itemsQty'] ?? j['itemsCount']),
+    formattedSubtotal: _s(j['formattedSubtotal']),
+    formattedTax: _s(j['formattedTaxTotal'] ?? j['formattedTaxAmount']),
+    formattedShipping: _s(j['formattedShippingAmount']),
+    formattedDiscount: _s(j['formattedDiscountAmount']),
+    formattedGrandTotal: _s(j['formattedGrandTotal']),
+    grandTotal: _d(j['grandTotal']),
+    couponCode: j['couponCode'] as String?,
+    cartToken: j['cartToken'] as String?,
+  );
 }
 
 class ShippingOption {
@@ -377,11 +378,11 @@ class ShippingOption {
   final String formattedPrice;
 
   factory ShippingOption.fromJson(Map<String, dynamic> j) => ShippingOption(
-        method: _s(j['method']),
-        title: _s(j['methodTitle'] ?? j['label']),
-        description: _s(j['methodDescription'] ?? j['description']),
-        formattedPrice: _s(j['formattedPrice']),
-      );
+    method: _s(j['method']),
+    title: _s(j['methodTitle'] ?? j['label']),
+    description: _s(j['methodDescription'] ?? j['description']),
+    formattedPrice: _s(j['formattedPrice']),
+  );
 }
 
 class PaymentOption {
@@ -392,10 +393,10 @@ class PaymentOption {
   final String description;
 
   factory PaymentOption.fromJson(Map<String, dynamic> j) => PaymentOption(
-        method: _s(j['method'] ?? j['code']),
-        title: _s(j['title'] ?? j['methodTitle']),
-        description: _s(j['description']),
-      );
+    method: _s(j['method'] ?? j['code']),
+    title: _s(j['title'] ?? j['methodTitle']),
+    description: _s(j['description']),
+  );
 }
 
 class OrderSummary {
@@ -414,12 +415,12 @@ class OrderSummary {
   final DateTime? createdAt;
 
   factory OrderSummary.fromJson(Map<String, dynamic> j) => OrderSummary(
-        id: _i(j['id']),
-        incrementId: _s(j['incrementId'] ?? j['increment_id'] ?? j['id']),
-        status: _s(j['status']),
-        formattedGrandTotal: _s(j['formattedGrandTotal'] ?? j['grandTotal']),
-        createdAt: DateTime.tryParse(_s(j['createdAt'] ?? j['created_at'])),
-      );
+    id: _i(j['id']),
+    incrementId: _s(j['incrementId'] ?? j['increment_id'] ?? j['id']),
+    status: _s(j['status']),
+    formattedGrandTotal: _s(j['formattedGrandTotal'] ?? j['grandTotal']),
+    createdAt: DateTime.tryParse(_s(j['createdAt'] ?? j['created_at'])),
+  );
 }
 
 /// One order with its status, history and tracking, for the order details screen.
@@ -449,8 +450,7 @@ class OrderDetail {
   final String? note;
 
   factory OrderDetail.fromJson(Map<String, dynamic> j) {
-    List<Map<String, dynamic>> list(String key) =>
-        ((j[key] as List?) ?? const []).whereType<Map<String, dynamic>>().toList();
+    List<Map<String, dynamic>> list(String key) => ((j[key] as List?) ?? const []).whereType<Map<String, dynamic>>().toList();
     return OrderDetail(
       incrementId: _s(j['increment_id']),
       status: _s(j['status']),
@@ -495,11 +495,8 @@ class OrderShipment {
   final String? trackNumber;
   final String? date;
 
-  factory OrderShipment.fromJson(Map<String, dynamic> j) => OrderShipment(
-        carrier: j['carrier'] as String?,
-        trackNumber: j['track_number'] as String?,
-        date: j['date'] as String?,
-      );
+  factory OrderShipment.fromJson(Map<String, dynamic> j) =>
+      OrderShipment(carrier: j['carrier'] as String?, trackNumber: j['track_number'] as String?, date: j['date'] as String?);
 }
 
 class Quote {
@@ -522,14 +519,14 @@ class Quote {
   final DateTime? createdAt;
 
   factory Quote.fromJson(Map<String, dynamic> j) => Quote(
-        id: _i(j['id']),
-        number: _s(j['quotation_number']),
-        name: _s(j['name']),
-        status: _s(j['status']),
-        total: _d(j['total']),
-        negotiatedTotal: j['negotiated_total'] == null ? null : _d(j['negotiated_total']),
-        createdAt: DateTime.tryParse(_s(j['created_at'])),
-      );
+    id: _i(j['id']),
+    number: _s(j['quotation_number']),
+    name: _s(j['name']),
+    status: _s(j['status']),
+    total: _d(j['total']),
+    negotiatedTotal: j['negotiated_total'] == null ? null : _d(j['negotiated_total']),
+    createdAt: DateTime.tryParse(_s(j['created_at'])),
+  );
 }
 
 class Customer {
@@ -544,12 +541,12 @@ class Customer {
   String get name => '$firstName $lastName'.trim();
 
   factory Customer.fromJson(Map<String, dynamic> j) => Customer(
-        id: _i(j['id']),
-        firstName: _s(j['firstName']),
-        lastName: _s(j['lastName']),
-        email: _s(j['email']),
-        phone: j['phone'] as String?,
-      );
+    id: _i(j['id']),
+    firstName: _s(j['firstName']),
+    lastName: _s(j['lastName']),
+    email: _s(j['email']),
+    phone: j['phone'] as String?,
+  );
 }
 
 /// The 13 Saudi regions the store delivers to (codes match the server's address rules).
@@ -568,7 +565,17 @@ const saudiRegions = <SaudiRegion>[
   SaudiRegion("Riyadh", "Riyadh", "منطقة الرياض", ["Riyadh", "Al Kharj", "Al Majmaah", "Ad Diriyah"]),
   SaudiRegion("Makkah", "Makkah", "منطقة مكة المكرمة", ["Jeddah", "Makkah", "Taif", "Rabigh"]),
   SaudiRegion("Madinah", "Madinah", "منطقة المدينة المنورة", ["Madinah", "Yanbu", "Al Ula"]),
-  SaudiRegion("Eastern Province", "Eastern Province", "المنطقة الشرقية", ["Jubail", "Dammam", "Al Khobar", "Dhahran", "Al Ahsa", "Ras Tanura", "Qatif", "Hafar Al Batin", "Abqaiq"]),
+  SaudiRegion("Eastern Province", "Eastern Province", "المنطقة الشرقية", [
+    "Jubail",
+    "Dammam",
+    "Al Khobar",
+    "Dhahran",
+    "Al Ahsa",
+    "Ras Tanura",
+    "Qatif",
+    "Hafar Al Batin",
+    "Abqaiq",
+  ]),
   SaudiRegion("Al-Qassim", "Al-Qassim", "منطقة القصيم", ["Buraydah", "Unayzah", "Ar Rass"]),
   SaudiRegion("Ha'il", "Ha'il", "منطقة حائل", ["Ha'il"]),
   SaudiRegion("Tabuk", "Tabuk", "منطقة تبوك", ["Tabuk", "NEOM", "Duba"]),
@@ -603,8 +610,12 @@ class HomeBanner {
     final list = data is List
         ? data
         : (data is Map ? (data['data'] ?? data['hydra:member'] ?? data['member'] ?? const []) as List : const []);
-    final carousels = list.whereType<Map<String, dynamic>>().where((c) => c['type'] == 'image_carousel' && c['status'] != 0 && c['status'] != false).toList()
-      ..sort((a, b) => _i(a['sortOrder'] ?? a['sort_order']).compareTo(_i(b['sortOrder'] ?? b['sort_order'])));
+    final carousels =
+        list
+            .whereType<Map<String, dynamic>>()
+            .where((c) => c['type'] == 'image_carousel' && c['status'] != 0 && c['status'] != false)
+            .toList()
+          ..sort((a, b) => _i(a['sortOrder'] ?? a['sort_order']).compareTo(_i(b['sortOrder'] ?? b['sort_order'])));
     for (final c in carousels) {
       var options = (c['translation'] as Map?)?['options'] ?? c['options'];
       if (options is String) {
@@ -626,4 +637,48 @@ class HomeBanner {
     }
     return const [];
   }
+}
+
+/// One movement of the customer's store credit.
+class WalletEntry {
+  WalletEntry({
+    required this.amount,
+    required this.formattedAmount,
+    required this.label,
+    required this.reason,
+    required this.date,
+  });
+
+  final double amount;
+  final String formattedAmount;
+  final String label;
+  final String reason;
+  final String date;
+
+  bool get isCredit => amount >= 0;
+
+  factory WalletEntry.fromJson(Map<String, dynamic> j) => WalletEntry(
+    amount: (j['amount'] as num?)?.toDouble() ?? 0,
+    formattedAmount: _s(j['formatted_amount']),
+    label: _s(j['label']),
+    reason: _s(j['reason']),
+    date: _s(j['date']),
+  );
+}
+
+/// The customer's store credit balance and history.
+class WalletInfo {
+  WalletInfo({required this.balance, required this.formattedBalance, required this.paymentEnabled, required this.entries});
+
+  final double balance;
+  final String formattedBalance;
+  final bool paymentEnabled;
+  final List<WalletEntry> entries;
+
+  factory WalletInfo.fromJson(Map<String, dynamic> j) => WalletInfo(
+    balance: (j['balance'] as num?)?.toDouble() ?? 0,
+    formattedBalance: _s(j['formatted_balance']),
+    paymentEnabled: j['payment_enabled'] == true,
+    entries: ((j['transactions'] as List?) ?? const []).whereType<Map<String, dynamic>>().map(WalletEntry.fromJson).toList(),
+  );
 }

@@ -2,6 +2,27 @@
 
 return [
     'harbouredge' => [
+        'wallet' => [
+            'title'             => 'Wallet',
+            'balance'           => 'Available balance',
+            'subtitle'          => 'Store credit you can spend on any order.',
+            'how'               => 'Choose “Wallet balance” as the payment method at checkout. It appears when your balance covers the order total.',
+            'history'           => 'History',
+            'empty'             => 'No wallet activity yet. Refunds and credit from HarbourEdge will appear here.',
+            'shop'              => 'Start shopping',
+            'order'             => 'Order #:order',
+            'checkout-balance'  => 'Available balance: :balance',
+            'insufficient'      => 'Your wallet balance does not cover this order. Please choose another payment method.',
+            'sign-in'           => 'Please sign in to use your wallet.',
+            'order-reason'      => 'Payment for order #:order',
+            'refund-reason'     => 'Refund for order #:order',
+            'types'             => [
+                'credit' => 'Credit added',
+                'debit'  => 'Credit removed',
+                'order'  => 'Order payment',
+                'refund' => 'Refund',
+            ],
+        ],
         'storefront' => [
             'nav' => [
                 'label'      => 'Main',

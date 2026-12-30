@@ -2,22 +2,29 @@
 setlocal
 cd /d "%~dp0"
 set "KEYFILE=%~dp0harbouredge-app-key.txt"
-if not exist "%KEYFILE%" if exist "%USERPROFILE%\harbouredge-app-key.txt" copy /y "%USERPROFILE%\harbouredge-app-key.txt" "%KEYFILE%" >nul
-if not exist "%KEYFILE%" if exist "%~dp0app-key.txt" copy /y "%~dp0app-key.txt" "%KEYFILE%" >nul
-if exist "%KEYFILE%" goto havekey
+set "KEY="
+if exist "%KEYFILE%" for /f "usebackq delims=" %%K in (`powershell -NoProfile -Command "((Get-Content -LiteralPath '%KEYFILE%' -Raw) -as [string]).Trim() -replace '^X-STOREFRONT-KEY:\s*', ''"`) do set "KEY=%%K"
+if not "%KEY%"=="" goto havekey
 echo.
-echo The app needs the store's app key once.
-echo In cPanel File Manager open  shop/storage/app/mobile-app-key.txt  and copy the key.
+echo The app needs the store's current app key.
+echo In cPanel File Manager open  shop/storage/app/mobile-app-key.txt  and copy the whole line.
 echo.
-set /p "KEY=Paste the key here and press Enter: "
-if "%KEY%"=="" (
+set /p "RAW=Paste it here and press Enter: "
+if "%RAW%"=="" (
   echo No key entered. Run this file again.
   pause
   exit /b 1
 )
-> "%KEYFILE%" echo %KEY%
+> "%KEYFILE%" echo %RAW%
+for /f "usebackq delims=" %%K in (`powershell -NoProfile -Command "((Get-Content -LiteralPath '%KEYFILE%' -Raw) -as [string]).Trim() -replace '^X-STOREFRONT-KEY:\s*', ''"`) do set "KEY=%%K"
 :havekey
-set /p KEY=<"%KEYFILE%"
+echo.
+echo ==== Checking the key with the live store ====
+powershell -NoProfile -Command "try { $r = Invoke-WebRequest -UseBasicParsing -Uri 'https://shop.harboureg.com/api/harbouredge/home-banners' -Headers @{ 'X-STOREFRONT-KEY' = '%KEY%' }; if ($r.StatusCode -eq 200) { Write-Host 'Key accepted by the store.' -ForegroundColor Green; exit 0 } } catch { }; Write-Host 'The store REJECTED this key. Delete harbouredge-app-key.txt and run this again with the key from the server.' -ForegroundColor Red; exit 1" || goto badkey
+echo.
+echo ==== Cleaning old builds and caches ====
+call flutter clean
+if exist "%USERPROFILE%\Downloads\HarbourEdge.apk" del /q "%USERPROFILE%\Downloads\HarbourEdge.apk"
 echo.
 echo ==== Getting packages ====
 call flutter pub get || goto failed
@@ -29,13 +36,17 @@ copy /y "build\app\outputs\flutter-apk\app-release.apk" "%USERPROFILE%\Downloads
 echo.
 echo ==== DONE ====
 echo Your new app is in Downloads: HarbourEdge.apk
-echo Send it to your phone (WhatsApp, USB or Google Drive) and install it.
+echo Uninstall the old app on the phone first, then install this one.
 pause
 exit /b 0
+:badkey
+> "%~dp0build.log" echo KEY REJECTED BY THE STORE
+pause
+exit /b 1
 :failed
 echo.
 if exist "%~dp0build.log" powershell -NoProfile -Command "Get-Content -Tail 40 '%~dp0build.log'"
 echo.
-echo ==== BUILD FAILED - send a screenshot of this window to Claude ====
+echo ==== BUILD FAILED - tell Claude "check" ====
 pause
 exit /b 1

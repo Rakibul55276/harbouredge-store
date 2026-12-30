@@ -26,6 +26,71 @@
                 ></span>
             </div>
 
+            <div
+                v-if="mapOpen"
+                style="position: fixed; inset: 0; z-index: 10000; background: rgba(15, 27, 45, 0.6); display: flex; align-items: center; justify-content: center; padding: 16px;"
+            >
+                <div style="width: 100%; max-width: 560px; background: #fff; border-radius: 16px; overflow: hidden;">
+                    <div style="padding: 14px 16px;">
+                        <p class="text-lg font-semibold text-navyBlue">@lang('shop::app.harbouredge.location.title')</p>
+
+                        <p class="mt-1 text-sm text-zinc-600">@lang('shop::app.harbouredge.location.drag')</p>
+
+                        <p
+                            class="mt-1 text-sm font-medium"
+                            :style="{ color: gpsAccuracy > 50 ? '#B45309' : '#047857' }"
+                            v-text="accuracyText"
+                        ></p>
+                    </div>
+
+                    <div style="position: relative; height: 380px;">
+                        <div
+                            ref="mapCanvas"
+                            style="position: absolute; inset: 0;"
+                        ></div>
+
+                        <svg
+                            width="38"
+                            height="50"
+                            viewBox="0 0 38 50"
+                            style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -100%); pointer-events: none;"
+                            aria-hidden="true"
+                        >
+                            <path d="M19 0C8.5 0 0 8.5 0 19c0 14.3 19 31 19 31s19-16.7 19-31C38 8.5 29.5 0 19 0z" fill="#0F1B2D"/>
+                            <circle cx="19" cy="19" r="8" fill="#FFAE0B"/>
+                        </svg>
+                    </div>
+
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; padding: 12px 16px;">
+                        <button
+                            type="button"
+                            class="text-sm font-medium text-navyBlue underline"
+                            @click="recentreMap"
+                        >
+                            @lang('shop::app.harbouredge.location.my-spot')
+                        </button>
+
+                        <div style="display: flex; gap: 8px;">
+                            <button
+                                type="button"
+                                class="secondary-button px-5 py-2.5"
+                                @click="mapOpen = false"
+                            >
+                                @lang('shop::app.harbouredge.location.cancel')
+                            </button>
+
+                            <button
+                                type="button"
+                                class="primary-button px-5 py-2.5"
+                                @click="confirmMapPin"
+                            >
+                                @lang('shop::app.harbouredge.location.confirm')
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <x-shop::form.control-group class="hidden">
                 <x-shop::form.control-group.control
                     type="text"
@@ -395,10 +460,27 @@
                     locationMessage: '',
 
                     locationError: false,
+
+                    mapOpen: false,
+
+                    gps: null,
+
+                    gpsAccuracy: 0,
+
+                    mapsKey: @json(trim((string) core()->getConfigData('sales.checkout.harbouredge_maps.browser_key'))),
                 }
             },
 
             computed: {
+                accuracyText() {
+                    const meters = Math.round(this.gpsAccuracy);
+
+                    return (meters > 50
+                        ? @json(trans('shop::app.harbouredge.location.weak'))
+                        : @json(trans('shop::app.harbouredge.location.accuracy'))
+                    ).replace(':meters', meters);
+                },
+
                 haveStates() {
                     return !! this.states[this.selectedCountry]?.length;
                 },
@@ -436,34 +518,149 @@
 
                     this.locating = true;
 
-                    navigator.geolocation.getCurrentPosition(
-                        position => {
-                            this.$axios.get("{{ route('harbouredge.location.reverse') }}", {
-                                params: {
-                                    lat: position.coords.latitude,
-                                    lng: position.coords.longitude,
-                                },
-                            })
-                                .then(response => {
-                                    this.fillFromLocation(response.data);
+                    this.bestPosition()
+                        .then(position => {
+                            this.gps = { lat: position.coords.latitude, lng: position.coords.longitude };
 
-                                    this.showLocationMessage("@lang('shop::app.harbouredge.shipping.located')", false);
-                                })
-                                .catch(error => {
-                                    this.showLocationMessage(error.response?.data?.message || "@lang('shop::app.harbouredge.shipping.locate-failed')", true);
-                                })
-                                .finally(() => this.locating = false);
-                        },
-                        () => {
-                            this.locating = false;
+                            this.gpsAccuracy = position.coords.accuracy || 0;
 
+                            if (! this.mapsKey) {
+                                return this.confirmLocation(this.gps.lat, this.gps.lng, false);
+                            }
+
+                            return this.openMap().catch(() => {
+                                this.showLocationMessage(@json(trans('shop::app.harbouredge.location.map-failed')), false);
+
+                                return this.confirmLocation(this.gps.lat, this.gps.lng, false);
+                            });
+                        })
+                        .catch(() => {
                             this.showLocationMessage("@lang('shop::app.harbouredge.shipping.locate-denied')", true);
-                        },
-                        { enableHighAccuracy: true, timeout: 15000, maximumAge: 300000 }
-                    );
+                        })
+                        .finally(() => this.locating = false);
                 },
 
-                fillFromLocation(location) {
+                bestPosition() {
+                    return new Promise((resolve, reject) => {
+                        let best = null;
+
+                        const finish = () => {
+                            navigator.geolocation.clearWatch(watchId);
+
+                            clearTimeout(timer);
+
+                            best ? resolve(best) : reject();
+                        };
+
+                        const watchId = navigator.geolocation.watchPosition(
+                            position => {
+                                if (! best || position.coords.accuracy < best.coords.accuracy) {
+                                    best = position;
+                                }
+
+                                if (position.coords.accuracy <= 15) {
+                                    finish();
+                                }
+                            },
+                            () => finish(),
+                            { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
+                        );
+
+                        const timer = setTimeout(finish, 10000);
+                    });
+                },
+
+                loadGoogleMaps() {
+                    if (window.google?.maps?.Map) {
+                        return Promise.resolve();
+                    }
+
+                    window.heGoogleMaps ??= new Promise((resolve, reject) => {
+                        window.heGoogleMapsReady = resolve;
+
+                        const script = document.createElement('script');
+
+                        script.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(this.mapsKey)
+                            + '&language={{ app()->getLocale() === 'ar' ? 'ar' : 'en' }}&region=SA&loading=async&callback=heGoogleMapsReady';
+
+                        script.async = true;
+
+                        script.onerror = () => {
+                            window.heGoogleMaps = null;
+
+                            reject();
+                        };
+
+                        document.head.appendChild(script);
+                    });
+
+                    return window.heGoogleMaps;
+                },
+
+                openMap() {
+                    return this.loadGoogleMaps().then(() => {
+                        this.mapOpen = true;
+
+                        return new Promise(resolve => this.$nextTick(() => {
+                            this.map = new google.maps.Map(this.$refs.mapCanvas, {
+                                center: this.gps,
+                                zoom: 19,
+                                mapTypeId: 'hybrid',
+                                gestureHandling: 'greedy',
+                                streetViewControl: false,
+                                fullscreenControl: false,
+                            });
+
+                            this.accuracyCircle = new google.maps.Circle({
+                                map: this.map,
+                                center: this.gps,
+                                radius: this.gpsAccuracy,
+                                strokeColor: '#FFAE0B',
+                                strokeWeight: 1,
+                                fillColor: '#FFAE0B',
+                                fillOpacity: 0.12,
+                                clickable: false,
+                            });
+
+                            resolve();
+                        }));
+                    });
+                },
+
+                recentreMap() {
+                    this.map?.panTo(this.gps);
+                },
+
+                confirmMapPin() {
+                    const centre = this.map.getCenter();
+
+                    this.mapOpen = false;
+
+                    this.locating = true;
+
+                    this.confirmLocation(centre.lat(), centre.lng(), true).finally(() => this.locating = false);
+                },
+
+                confirmLocation(lat, lng, confirmed) {
+                    const accuracy = confirmed ? null : Math.round(this.gpsAccuracy);
+
+                    this.$axios.post("{{ route('harbouredge.checkout.location') }}", { lat, lng, accuracy, confirmed })
+                        .catch(() => {});
+
+                    return this.$axios.get("{{ route('harbouredge.location.reverse') }}", { params: { lat, lng } })
+                        .then(response => {
+                            this.fillFromLocation(response.data, true);
+
+                            this.showLocationMessage(confirmed
+                                ? @json(trans('shop::app.harbouredge.location.saved'))
+                                : @json(trans('shop::app.harbouredge.location.saved-gps')).replace(':meters', accuracy), false);
+                        })
+                        .catch(error => {
+                            this.showLocationMessage(error.response?.data?.message || "@lang('shop::app.harbouredge.shipping.locate-failed')", true);
+                        });
+                },
+
+                fillFromLocation(location, overwrite = false) {
                     this.selectedCountry = 'SA';
 
                     if (location.state) {
@@ -479,7 +676,7 @@
 
                         const streetInput = this.$el.querySelector(`[name="${this.controlName}.address.[0]"]`);
 
-                        if (street && streetInput && ! streetInput.value) {
+                        if (street && streetInput && (overwrite || ! streetInput.value)) {
                             this.setField('address.[0]', street);
                         }
                     });

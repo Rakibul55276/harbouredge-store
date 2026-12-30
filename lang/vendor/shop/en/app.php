@@ -2,6 +2,18 @@
 
 return [
     'harbouredge' => [
+        'location' => [
+            'title'      => 'Confirm your delivery location',
+            'drag'       => 'Move the map so the pin is exactly on your door or building entrance.',
+            'accuracy'   => 'GPS accuracy: about :meters m',
+            'weak'       => 'GPS is weak here (about :meters m). Please move the pin to your exact spot.',
+            'my-spot'    => 'Back to my GPS position',
+            'confirm'    => 'Confirm this location',
+            'cancel'     => 'Cancel',
+            'saved'      => 'Location saved. Our driver will come to this exact pin. Please check the address below.',
+            'saved-gps'  => 'Location saved from GPS (about :meters m). Please check the address below.',
+            'map-failed' => 'The map could not load. We used your GPS position instead.',
+        ],
         'otp' => [
             'phone'          => 'Mobile number',
             'code-label'     => 'Verification code',

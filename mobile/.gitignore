@@ -65,3 +65,6 @@ android/app/google-services.json
 
 # Emulator test log
 emulator-test.log
+
+# Google Maps Android key (kept on the PC only)
+maps-key.txt

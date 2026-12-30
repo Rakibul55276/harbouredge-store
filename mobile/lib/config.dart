@@ -21,6 +21,10 @@ class AppConfig {
   static bool get pushEnabled =>
       firebaseApiKey.isNotEmpty && firebaseAppId.isNotEmpty && firebaseSenderId.isNotEmpty && firebaseProjectId.isNotEmpty;
 
+  /// True when the build included a Google Maps key for Android (the map to confirm the delivery pin).
+  /// Without it, GPS still fills in the address.
+  static const bool mapsEnabled = bool.fromEnvironment('MAPS_ENABLED');
+
   /// Store contact details shown in the app.
   static const String phone = '+966572630756';
   static const String whatsapp = '966572630756';

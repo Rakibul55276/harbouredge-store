@@ -4,8 +4,10 @@ import 'package:provider/provider.dart';
 
 import '../config.dart';
 import '../l10n/strings.dart';
+import '../api/api_client.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../widgets/delivery_location.dart';
 import '../theme.dart';
 import '../widgets/bank_details.dart';
 import '../widgets/common.dart';
@@ -45,6 +47,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final _note = TextEditingController();
   String? _region;
 
+  /// Rebuilds the region and city fields after GPS fills them in.
+  int _fillTick = 0;
+  bool _locating = false;
+  String? _locNote;
+  bool _locError = false;
+
   int _step = 0;
   bool _busy = false;
   List<ShippingOption> _shipping = const [];
@@ -77,6 +85,49 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _useLocation() async {
+    final app = context.read<AppState>();
+    setState(() {
+      _locating = true;
+      _locNote = null;
+    });
+    try {
+      final spot = await pickDeliverySpot(context);
+      if (spot == null || !mounted) return;
+      await app.saveDeliverySpot(spot.lat, spot.lng, accuracy: spot.accuracy, confirmed: spot.confirmed).catchError((_) {});
+      final place = await app.reverseGeocode(spot.lat, spot.lng);
+      if (!mounted) return;
+      final street = [place['street'], place['district']].where((v) => v != null && '$v'.isNotEmpty).join(', ');
+      setState(() {
+        if (street.isNotEmpty) _street.text = street;
+        if (saudiRegions.any((r) => r.code == place['state'])) _region = place['state'] as String;
+        if ((place['city'] ?? '').toString().isNotEmpty) _city.text = '${place['city']}';
+        if ((place['postcode'] ?? '').toString().isNotEmpty) _postcode.text = '${place['postcode']}';
+        _fillTick++;
+        _locError = false;
+        _locNote = spot.confirmed
+            ? context.tr('loc.saved')
+            : context.tr('loc.savedGps', {'m': '${(spot.accuracy ?? 0).round()}'});
+      });
+    } on LocationProblem catch (e) {
+      _locationFailed(context.tr(e.key));
+    } on ApiException catch (e) {
+      _locationFailed(e.message);
+    } catch (_) {
+      _locationFailed(context.tr('loc.failed'));
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  void _locationFailed(String message) {
+    if (!mounted) return;
+    setState(() {
+      _locError = true;
+      _locNote = message;
+    });
   }
 
   Future<void> _saveAddress() async {
@@ -199,10 +250,45 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       },
                     ),
                     _field(_company, 'checkout.company'),
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF8E6),
+                        border: Border.all(color: Brand.amber),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          FilledButton.icon(
+                            style: FilledButton.styleFrom(backgroundColor: Brand.navy),
+                            onPressed: _locating ? null : _useLocation,
+                            icon: _locating
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  )
+                                : const Icon(Icons.my_location_rounded),
+                            label: Text(context.t(_locating ? 'loc.locating' : 'loc.use')),
+                          ),
+                          if (_locNote != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Text(
+                                _locNote!,
+                                style: TextStyle(fontSize: 13, color: _locError ? Brand.sale : Colors.green.shade800),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
                     _field(_street, 'checkout.street', validator: _required),
                     Padding(
                       padding: const EdgeInsets.only(bottom: 10),
                       child: DropdownButtonFormField<String>(
+                        key: ValueKey('region-$_fillTick'),
                         initialValue: _region,
                         isExpanded: true,
                         decoration: InputDecoration(labelText: context.t('checkout.region')),
@@ -214,6 +300,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       ),
                     ),
                     Autocomplete<String>(
+                      key: ValueKey('city-$_fillTick'),
                       optionsBuilder: (value) =>
                           (region?.cities ?? const <String>[]).where((c) => c.toLowerCase().contains(value.text.toLowerCase())),
                       onSelected: (v) => _city.text = v,

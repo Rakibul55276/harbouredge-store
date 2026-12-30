@@ -95,6 +95,36 @@ class SaudiRegions
     }
 
     /**
+     * Region code for a region name as map services write it ("Riyadh Province", "منطقة الرياض"), or null.
+     */
+    public static function fromName(?string $name): ?string
+    {
+        $squash = function (string $value): string {
+            $value = mb_strtolower(trim($value));
+
+            $value = str_replace(['المنطقة', 'منطقة', 'province', 'region', "'", '’'], '', $value);
+
+            $value = preg_replace('/\bal[\s-]+/u', '', $value);
+
+            return preg_replace('/[^\p{L}]+/u', '', $value);
+        };
+
+        $wanted = $squash((string) $name);
+
+        if ($wanted === '') {
+            return null;
+        }
+
+        foreach (self::REGIONS as $code => $region) {
+            if (in_array($wanted, [$squash($code), $squash($region['en']), $squash($region['ar'])], true)) {
+                return $code;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Region name in the given locale.
      */
     public static function name(string $code, ?string $locale = null): string

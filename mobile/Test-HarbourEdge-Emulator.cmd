@@ -18,12 +18,17 @@ if "%KEY%"=="" (
 set "FIREBASE="
 for /f "usebackq delims=" %%F in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0firebase-defines.ps1"`) do set "FIREBASE=%%F"
 if "%FIREBASE%"=="" (echo Firebase: OFF >> "%LOG%") else (echo Firebase: ON >> "%LOG%")
+set "MAPS="
+set "HARBOUREDGE_MAPS_KEY="
+if exist "%~dp0maps-key.txt" for /f "usebackq delims=" %%M in (`powershell -NoProfile -Command "((Get-Content -LiteralPath '%~dp0maps-key.txt' -Raw) -as [string]).Trim()"`) do set "HARBOUREDGE_MAPS_KEY=%%M"
+if not "%HARBOUREDGE_MAPS_KEY%"=="" set "MAPS=--dart-define=MAPS_ENABLED=true"
+if "%MAPS%"=="" (echo Maps: OFF >> "%LOG%") else (echo Maps: ON >> "%LOG%")
 echo.
 echo ==== Starting the emulator ====
 start "HarbourEdge emulator" "%SDK%\emulator\emulator.exe" -avd HarbourEdge_Pixel_7 -no-snapshot-save
 echo ==== Building the app (a few minutes) ====
 call flutter pub get >> "%LOG%" 2>&1
-call flutter build apk --release --dart-define=API_BASE_URL=https://shop.harboureg.com --dart-define=STOREFRONT_KEY=%KEY% %FIREBASE% >> "%LOG%" 2>&1 || goto failed
+call flutter build apk --release --dart-define=API_BASE_URL=https://shop.harboureg.com --dart-define=STOREFRONT_KEY=%KEY% %FIREBASE% %MAPS% >> "%LOG%" 2>&1 || goto failed
 echo BUILD OK >> "%LOG%"
 copy /y "build\app\outputs\flutter-apk\app-release.apk" "%USERPROFILE%\Downloads\HarbourEdge.apk" >nul && echo APK COPIED TO DOWNLOADS >> "%LOG%"
 echo ==== Waiting for the emulator to finish starting ====

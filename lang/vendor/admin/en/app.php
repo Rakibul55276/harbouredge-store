@@ -25,6 +25,10 @@ return [
     ],
 
     'harbouredge' => [
+        'delivery-location' => [
+            'title' => 'Delivery location (from the customer)',
+            'open'  => 'Open in Google Maps',
+        ],
         'offers' => [
             'menu'               => 'App offers (push)',
             'title'              => 'Send an offer to app users',

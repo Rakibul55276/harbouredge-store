@@ -31,6 +31,16 @@ if "%FIREBASE%"=="" (
   echo Firebase settings found: push notifications are ON.
 )
 echo.
+set "MAPS="
+set "HARBOUREDGE_MAPS_KEY="
+if exist "%~dp0maps-key.txt" for /f "usebackq delims=" %%M in (`powershell -NoProfile -Command "((Get-Content -LiteralPath '%~dp0maps-key.txt' -Raw) -as [string]).Trim()"`) do set "HARBOUREDGE_MAPS_KEY=%%M"
+if not "%HARBOUREDGE_MAPS_KEY%"=="" set "MAPS=--dart-define=MAPS_ENABLED=true"
+if "%MAPS%"=="" (
+  echo No maps-key.txt found: the app fills the address from GPS without a map.
+) else (
+  echo Google Maps key found: customers confirm the pin on a map.
+)
+echo.
 echo ==== Cleaning old builds and caches ====
 call flutter clean
 if exist "%USERPROFILE%\Downloads\HarbourEdge.apk" del /q "%USERPROFILE%\Downloads\HarbourEdge.apk"
@@ -40,7 +50,7 @@ call flutter pub get || goto failed
 echo.
 echo ==== Building the release APK (a few minutes) ====
 echo Progress is saved to build.log in this folder. Keep this window open until it says DONE.
-call flutter build apk --release --dart-define=API_BASE_URL=https://shop.harboureg.com --dart-define=STOREFRONT_KEY=%KEY% %FIREBASE% > "%~dp0build.log" 2>&1 || goto failed
+call flutter build apk --release --dart-define=API_BASE_URL=https://shop.harboureg.com --dart-define=STOREFRONT_KEY=%KEY% %FIREBASE% %MAPS% > "%~dp0build.log" 2>&1 || goto failed
 copy /y "build\app\outputs\flutter-apk\app-release.apk" "%USERPROFILE%\Downloads\HarbourEdge.apk" >nul
 echo.
 echo ==== DONE ====

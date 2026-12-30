@@ -381,6 +381,16 @@ class AppState extends ChangeNotifier {
 
   Future<void> savePayment(String method) => api.post('/shop/checkout-payment-methods', {'paymentMethod': method});
 
+  /// Turns a map point into a Saudi address: state (region code), city, district, street, postcode.
+  Future<Map<String, dynamic>> reverseGeocode(double lat, double lng) async {
+    final data = await api.get('/harbouredge/location/reverse', query: {'lat': lat, 'lng': lng, 'locale': locale});
+    return data is Map<String, dynamic> ? data : <String, dynamic>{};
+  }
+
+  /// Saves the exact delivery spot against the cart; it is copied onto the order when placed.
+  Future<void> saveDeliverySpot(double lat, double lng, {double? accuracy, bool confirmed = false}) =>
+      api.post('/harbouredge/checkout/location', {'lat': lat, 'lng': lng, 'accuracy': accuracy?.round(), 'confirmed': confirmed});
+
   /// Places an order for bank transfer or cash on delivery. Returns the order number.
   /// Optional note for the team, saved against the cart and copied onto the order when it is placed.
   Future<void> saveOrderNote(String note) => api.post('/harbouredge/checkout/note', {'note': note.trim()});

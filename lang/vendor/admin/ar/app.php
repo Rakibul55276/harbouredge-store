@@ -25,6 +25,10 @@ return [
     ],
 
     'harbouredge' => [
+        'delivery-location' => [
+            'title' => 'موقع التوصيل (من العميل)',
+            'open'  => 'فتح في خرائط Google',
+        ],
         'offers' => [
             'menu'               => 'عروض التطبيق (إشعارات)',
             'title'              => 'إرسال عرض لمستخدمي التطبيق',

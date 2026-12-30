@@ -25,6 +25,7 @@ echo ==== Building the app (a few minutes) ====
 call flutter pub get >> "%LOG%" 2>&1
 call flutter build apk --release --dart-define=API_BASE_URL=https://shop.harboureg.com --dart-define=STOREFRONT_KEY=%KEY% %FIREBASE% >> "%LOG%" 2>&1 || goto failed
 echo BUILD OK >> "%LOG%"
+copy /y "build\app\outputs\flutter-apk\app-release.apk" "%USERPROFILE%\Downloads\HarbourEdge.apk" >nul && echo APK COPIED TO DOWNLOADS >> "%LOG%"
 echo ==== Waiting for the emulator to finish starting ====
 "%ADB%" wait-for-device
 :boot

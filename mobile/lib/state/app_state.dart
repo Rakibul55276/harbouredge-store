@@ -441,6 +441,7 @@ class AppState extends ChangeNotifier {
     required String email,
     required String phone,
     required String password,
+    String? otpCode,
   }) async {
     await api.post('/shop/customers', {
       'firstName': firstName,
@@ -449,8 +450,25 @@ class AppState extends ChangeNotifier {
       'phone': phone,
       'password': password,
       'confirmPassword': password,
+      if (otpCode != null && otpCode.isNotEmpty) 'otp_code': otpCode,
     }, false);
     await login(email, password);
+  }
+
+  /// Whether registration needs a one-time code, and whether it goes by SMS or email.
+  Future<({bool enabled, String channel})> otpSettings() async {
+    try {
+      final data = await api.get('/harbouredge/otp/settings', auth: false);
+      final body = data is Map ? data['data'] : null;
+      if (body is Map) return (enabled: body['enabled'] == true, channel: '${body['channel'] ?? 'sms'}');
+    } catch (_) {}
+    return (enabled: false, channel: 'sms');
+  }
+
+  /// Sends a registration code to the mobile number (or email). Returns the message to show.
+  Future<String> sendOtp({required String phone, required String email}) async {
+    final data = await api.post('/harbouredge/otp/send', {'phone': phone, 'email': email}, false);
+    return data is Map ? '${data['message'] ?? ''}' : '';
   }
 
   Future<void> forgotPassword(String email) => api.post('/shop/forgot-passwords', {'email': email}, false);

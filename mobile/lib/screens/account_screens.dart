@@ -459,7 +459,69 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _phone = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
+  final _code = TextEditingController();
   bool _busy = false;
+
+  /// Whether a one-time code is needed, and how it is sent.
+  bool _otp = false;
+  String _otpChannel = 'sms';
+  bool _sending = false;
+  bool _sent = false;
+  int _wait = 0;
+  String? _otpNote;
+  bool _otpError = false;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    context.read<AppState>().otpSettings().then((s) {
+      if (mounted) {
+        setState(() {
+          _otp = s.enabled;
+          _otpChannel = s.channel;
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    for (final c in [_first, _last, _email, _phone, _password, _confirm, _code]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _sendCode() async {
+    setState(() => _sending = true);
+    try {
+      final note = await context.read<AppState>().sendOtp(phone: _phone.text.trim(), email: _email.text.trim());
+      if (!mounted) return;
+      _timer?.cancel();
+      setState(() {
+        _sent = true;
+        _otpError = false;
+        _otpNote = note;
+        _wait = 60;
+      });
+      _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+        if (!mounted) return t.cancel();
+        setState(() => _wait = _wait > 0 ? _wait - 1 : 0);
+        if (_wait == 0) t.cancel();
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _otpError = true;
+          _otpNote = '$e';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
 
   Future<void> _register() async {
     if (!_form.currentState!.validate()) return;
@@ -471,6 +533,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         email: _email.text.trim(),
         phone: _phone.text.trim(),
         password: _password.text,
+        otpCode: _otp ? _code.text.trim() : null,
       );
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
@@ -512,6 +575,43 @@ class _RegisterScreenState extends State<RegisterScreen> {
             field(_phone, 'checkout.phone', type: TextInputType.phone),
             field(_password, 'login.password', secret: true, v: (v) => (v == null || v.length < 8) ? '8+' : null),
             field(_confirm, 'login.confirm', secret: true, v: (v) => v != _password.text ? '≠' : null),
+            if (_otp) ...[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _code,
+                      keyboardType: TextInputType.number,
+                      maxLength: 6,
+                      autofillHints: const [AutofillHints.oneTimeCode],
+                      decoration: InputDecoration(labelText: context.t('otp.code'), counterText: ''),
+                      validator: (v) => (v == null || v.trim().length != 6) ? context.tr('otp.codeNeeded') : null,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: OutlinedButton(
+                      onPressed: _sending || _wait > 0 ? null : _sendCode,
+                      child: Text(
+                        _wait > 0 ? context.tr('otp.resendIn', {'s': '$_wait'}) : context.tr(_sent ? 'otp.resend' : 'otp.send'),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 6, bottom: 14),
+                child: Text(
+                  _otpNote ?? context.tr(_otpChannel == 'email' ? 'otp.helpEmail' : 'otp.helpSms'),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: _otpError ? Brand.sale : (_otpNote != null ? Colors.green.shade700 : Brand.grey),
+                  ),
+                ),
+              ),
+            ],
             FilledButton(onPressed: _busy ? null : _register, child: Text(context.t('account.register'))),
           ],
         ),

@@ -2,6 +2,30 @@
 
 return [
     'harbouredge' => [
+        'otp' => [
+            'phone'          => 'Mobile number',
+            'code-label'     => 'Verification code',
+            'send'           => 'Send code',
+            'resend'         => 'Send again',
+            'resend-in'      => 'Send again in',
+            'sent'           => 'We sent a 6-digit code. It is valid for 5 minutes.',
+            'help-sms'       => 'Enter your Saudi mobile number (05XXXXXXXX), tap Send code, then type the code we text you.',
+            'help-email'     => 'Tap Send code and type the code we email you.',
+            'message'        => 'HarbourEdge code: :code. Valid for :minutes minutes. Do not share it with anyone.',
+            'email-subject'  => 'Your HarbourEdge verification code',
+            'wait'           => 'Please wait :seconds seconds before asking for a new code.',
+            'too-many'       => 'Too many codes were requested. Please try again in an hour.',
+            'send-failed'    => 'We could not send the code. Check the number and try again.',
+            'not-ready'      => 'Verification codes are not available right now. Please try again later.',
+            'not-needed'     => 'A verification code is not needed.',
+            'expired'        => 'The code has expired or was not requested. Tap Send code to get a new one.',
+            'wrong'          => 'The code is not correct. Please check it and try again.',
+            'locked'         => 'Too many wrong tries. Tap Send code to get a new code.',
+            'bad-phone'      => 'Enter a Saudi mobile number like 05XXXXXXXX.',
+            'phone-required' => 'Enter your mobile number to get a verification code.',
+            'phone-taken'    => 'An account already uses this mobile number. Please sign in instead.',
+            'email-taken'    => 'An account already uses this email. Please sign in instead.',
+        ],
         'push' => [
             'order-placed'           => ['title' => 'Order received', 'body' => 'Thank you! Order #:number is confirmed. We will let you know when it ships.'],
             'order-processing'       => ['title' => 'Preparing your order', 'body' => 'Order #:number is paid and being prepared.'],

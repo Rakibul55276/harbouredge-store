@@ -3,6 +3,7 @@
 use App\Catalog\CatalogServiceProvider;
 use App\Checkout\CheckoutExtrasServiceProvider;
 use App\Orders\OrderTrackingServiceProvider;
+use App\Otp\OtpServiceProvider;
 use App\Payment\Moyasar\MoyasarServiceProvider;
 use App\Providers\AppServiceProvider;
 use App\Push\PushServiceProvider;
@@ -116,6 +117,7 @@ return [
     WalletServiceProvider::class,
     PushServiceProvider::class,
     SuggestionServiceProvider::class,
+    OtpServiceProvider::class,
 
     /*
      * B2B Suite queries the store config while booting, so it is only loaded once the base store

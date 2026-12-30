@@ -1,4 +1,4 @@
-{{-- "Suggested for you" on the home page, moved just below the first banner once the page has loaded. --}}
+{{-- "Suggested for you" on the home page, kept just below the banner and the trust strip. --}}
 <div
     id="he-suggestions"
     class="he-suggestions"
@@ -12,16 +12,30 @@
 
 @pushOnce('scripts')
     <script>
-        window.addEventListener('load', () => {
-            const row = document.getElementById('he-suggestions');
+        (function () {
+            const place = () => {
+                const row = document.getElementById('he-suggestions');
 
-            const main = document.getElementById('main');
+                const main = document.getElementById('main');
 
-            const first = main ? main.firstElementChild : null;
+                if (! row || ! main || row.parentElement === main || ! main.firstElementChild) {
+                    return;
+                }
 
-            if (row && first) {
-                first.after(row);
-            }
-        });
+                const strip = main.querySelector(':scope > .he-strip');
+
+                (strip || main.firstElementChild).after(row);
+            };
+
+            window.addEventListener('load', () => {
+                place();
+
+                const app = document.getElementById('app');
+
+                if (app) {
+                    new MutationObserver(place).observe(app, { childList: true });
+                }
+            });
+        })();
     </script>
 @endPushOnce

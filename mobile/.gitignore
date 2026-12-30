@@ -55,3 +55,7 @@ pubspec.lock
 HarbourEdge.apk
 # Store app key for Build-HarbourEdge-APK.cmd (never commit: the repo is public)
 harbouredge-app-key.txt
+
+# Keys for running from VS Code (made by the emulator/VS Code setup)
+.dart-defines.env
+.dart-defines.local.env

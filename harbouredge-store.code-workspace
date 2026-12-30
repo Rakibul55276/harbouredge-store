@@ -1,0 +1,144 @@
+{
+	"folders": [
+		{ "name": "HarbourEdge store (Laravel)", "path": "." },
+		{ "name": "HarbourEdge app (Flutter)", "path": "mobile" }
+	],
+	"settings": {
+		"dart.flutterSdkPath": "C:\\src\\flutter",
+		"dart.lineLength": 130,
+		"dart.previewFlutterUiGuides": true,
+		"files.eol": "\n",
+		"files.insertFinalNewline": true,
+		"files.trimTrailingWhitespace": true,
+		"files.exclude": {
+			"**/.dart_tool": true,
+			"**/build": true
+		},
+		"search.exclude": {
+			"**/vendor": true,
+			"**/node_modules": true,
+			"**/storage": true,
+			"**/public/themes/*/*/build": true,
+			"**/mobile/build": true
+		},
+		"intelephense.files.exclude": [
+			"**/.git/**",
+			"**/node_modules/**",
+			"**/storage/**",
+			"**/mobile/**"
+		],
+		"intelephense.environment.phpVersion": "8.3.0",
+		"[php]": { "editor.tabSize": 4 },
+		"[blade]": { "editor.tabSize": 4 },
+		"[dart]": {
+			"editor.tabSize": 2,
+			"editor.formatOnSave": true,
+			"editor.rulers": [130]
+		},
+		"emmet.includeLanguages": { "blade": "html" }
+	},
+	"launch": {
+		"version": "0.2.0",
+		"configurations": [
+			{
+				"name": "App on emulator - LIVE store (shop.harboureg.com)",
+				"type": "dart",
+				"request": "launch",
+				"cwd": "${workspaceFolder:HarbourEdge app (Flutter)}",
+				"program": "lib/main.dart",
+				"toolArgs": [
+					"--dart-define=API_BASE_URL=https://shop.harboureg.com",
+					"--dart-define-from-file=.dart-defines.env"
+				]
+			},
+			{
+				"name": "App on emulator - LOCAL store (XAMPP, run the 'Store: serve' task first)",
+				"type": "dart",
+				"request": "launch",
+				"cwd": "${workspaceFolder:HarbourEdge app (Flutter)}",
+				"program": "lib/main.dart",
+				"toolArgs": [
+					"--dart-define=API_BASE_URL=http://10.0.2.2:8000",
+					"--dart-define-from-file=.dart-defines.local.env"
+				]
+			},
+			{
+				"name": "App preview in Chrome (sample data, no store needed)",
+				"type": "dart",
+				"request": "launch",
+				"cwd": "${workspaceFolder:HarbourEdge app (Flutter)}",
+				"program": "tool/preview_main.dart",
+				"deviceId": "chrome"
+			}
+		]
+	},
+	"tasks": {
+		"version": "2.0.0",
+		"tasks": [
+			{
+				"label": "Store: serve on http://localhost:8000",
+				"type": "shell",
+				"command": "php artisan serve --host=0.0.0.0 --port=8000",
+				"options": { "cwd": "${workspaceFolder:HarbourEdge store (Laravel)}" },
+				"isBackground": true,
+				"problemMatcher": []
+			},
+			{
+				"label": "Store: run tests (Pest)",
+				"type": "shell",
+				"command": "php artisan test",
+				"options": { "cwd": "${workspaceFolder:HarbourEdge store (Laravel)}" },
+				"group": "test",
+				"problemMatcher": []
+			},
+			{
+				"label": "Store: format code (Pint)",
+				"type": "shell",
+				"command": "vendor/bin/pint",
+				"options": { "cwd": "${workspaceFolder:HarbourEdge store (Laravel)}" },
+				"problemMatcher": []
+			},
+			{
+				"label": "Store: clear caches",
+				"type": "shell",
+				"command": "php artisan optimize:clear",
+				"options": { "cwd": "${workspaceFolder:HarbourEdge store (Laravel)}" },
+				"problemMatcher": []
+			},
+			{
+				"label": "App: start emulator",
+				"type": "shell",
+				"command": "flutter emulators --launch HarbourEdge_Pixel_7",
+				"options": { "cwd": "${workspaceFolder:HarbourEdge app (Flutter)}" },
+				"problemMatcher": []
+			},
+			{
+				"label": "App: run tests",
+				"type": "shell",
+				"command": "flutter test",
+				"options": { "cwd": "${workspaceFolder:HarbourEdge app (Flutter)}" },
+				"group": "test",
+				"problemMatcher": []
+			},
+			{
+				"label": "App: build APK for phones",
+				"type": "shell",
+				"command": ".\\Build-HarbourEdge-APK.cmd",
+				"options": { "cwd": "${workspaceFolder:HarbourEdge app (Flutter)}" },
+				"problemMatcher": []
+			}
+		]
+	},
+	"extensions": {
+		"recommendations": [
+			"Dart-Code.dart-code",
+			"Dart-Code.flutter",
+			"bmewburn.vscode-intelephense-client",
+			"onecentlab.laravel-blade",
+			"bradlc.vscode-tailwindcss",
+			"Vue.volar",
+			"EditorConfig.EditorConfig",
+			"mikestead.dotenv"
+		]
+	}
+}

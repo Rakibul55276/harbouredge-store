@@ -31,8 +31,8 @@
             </button>
 
             <div
-                class="fixed inset-0 z-[60] flex items-center justify-center p-4"
-                style="background: rgba(20, 22, 31, .55);"
+                class="fixed inset-0 flex items-center justify-center p-4"
+                style="z-index: 10000; background: rgba(20, 22, 31, .55);"
                 v-if="open"
                 @click.self="open = false"
                 role="dialog"

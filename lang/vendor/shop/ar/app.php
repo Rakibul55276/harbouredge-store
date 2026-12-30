@@ -2,6 +2,21 @@
 
 return [
     'harbouredge' => [
+        'push' => [
+            'order-placed'           => ['title' => 'تم استلام طلبك', 'body' => 'شكراً لك! تم تأكيد الطلب رقم :number. سنخبرك عند شحنه.'],
+            'order-processing'       => ['title' => 'جارٍ تجهيز طلبك', 'body' => 'تم دفع الطلب رقم :number وجارٍ تجهيزه.'],
+            'order-shipped'          => ['title' => 'طلبك في الطريق', 'body' => 'تم شحن الطلب رقم :number.'],
+            'order-shipped-tracking' => ['title' => 'طلبك في الطريق', 'body' => 'تم شحن الطلب رقم :number. رقم التتبع: :tracking'],
+            'order-delivered'        => ['title' => 'تم التوصيل', 'body' => 'تم توصيل الطلب رقم :number. نتمنى أن ينال إعجابك!'],
+            'order-canceled'         => ['title' => 'تم إلغاء الطلب', 'body' => 'تم إلغاء الطلب رقم :number.'],
+            'order-closed'           => ['title' => 'تم استرداد الطلب', 'body' => 'تم استرداد مبلغ الطلب رقم :number وإغلاقه.'],
+            'wallet-credit'          => ['title' => 'تمت إضافة رصيد للمحفظة', 'body' => 'تمت إضافة :amount إلى محفظتك. الرصيد الجديد: :balance'],
+            'wallet-debit'           => ['title' => 'تم تحديث المحفظة', 'body' => 'تم خصم :amount من محفظتك. الرصيد الجديد: :balance'],
+            'wallet-refund'          => ['title' => 'استرداد إلى محفظتك', 'body' => 'تم استرداد :amount إلى محفظتك. الرصيد الجديد: :balance'],
+        ],
+        'suggestions' => [
+            'title' => 'مقترحة لك',
+        ],
         'wallet' => [
             'title'             => 'المحفظة',
             'balance'           => 'الرصيد المتاح',

@@ -2,6 +2,21 @@
 
 return [
     'harbouredge' => [
+        'push' => [
+            'order-placed'           => ['title' => 'Order received', 'body' => 'Thank you! Order #:number is confirmed. We will let you know when it ships.'],
+            'order-processing'       => ['title' => 'Preparing your order', 'body' => 'Order #:number is paid and being prepared.'],
+            'order-shipped'          => ['title' => 'Your order is on the way', 'body' => 'Order #:number has been shipped.'],
+            'order-shipped-tracking' => ['title' => 'Your order is on the way', 'body' => 'Order #:number has been shipped. Tracking: :tracking'],
+            'order-delivered'        => ['title' => 'Delivered', 'body' => 'Order #:number has been delivered. We hope you like it!'],
+            'order-canceled'         => ['title' => 'Order cancelled', 'body' => 'Order #:number has been cancelled.'],
+            'order-closed'           => ['title' => 'Order refunded', 'body' => 'Order #:number has been refunded and closed.'],
+            'wallet-credit'          => ['title' => 'Wallet credit added', 'body' => ':amount was added to your wallet. New balance: :balance'],
+            'wallet-debit'           => ['title' => 'Wallet updated', 'body' => ':amount was deducted from your wallet. New balance: :balance'],
+            'wallet-refund'          => ['title' => 'Refund to your wallet', 'body' => ':amount was refunded to your wallet. New balance: :balance'],
+        ],
+        'suggestions' => [
+            'title' => 'Suggested for you',
+        ],
         'wallet' => [
             'title'             => 'Wallet',
             'balance'           => 'Available balance',

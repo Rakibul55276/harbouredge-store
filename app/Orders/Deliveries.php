@@ -3,6 +3,7 @@
 namespace App\Orders;
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Event;
 use Webkul\Sales\Contracts\Order;
 use Webkul\Sales\Repositories\OrderCommentRepository;
 
@@ -42,6 +43,8 @@ class Deliveries
         ]);
 
         $order->unsetRelation('comments');
+
+        Event::dispatch('harbouredge.order.delivered', $order);
     }
 
     /**

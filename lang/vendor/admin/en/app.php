@@ -25,6 +25,28 @@ return [
     ],
 
     'harbouredge' => [
+        'offers' => [
+            'menu'               => 'App offers (push)',
+            'title'              => 'Send an offer to app users',
+            'new'                => 'New offer notification',
+            'notification-title' => 'Title',
+            'message'            => 'Message',
+            'opens'              => 'When tapped, open',
+            'product-sku'        => 'A product (SKU)',
+            'category'           => 'Or a category',
+            'home'               => 'The app home page',
+            'opens-help'         => 'A product SKU wins over a category. The product photo is shown in the notification.',
+            'send'               => 'Send to all app users',
+            'confirm'            => 'Send this offer to every app user now?',
+            'history'            => 'Sent offers',
+            'none'               => 'No offers sent yet.',
+            'sent'               => 'Offer sent to app users.',
+            'failed'             => 'Firebase did not accept the offer. Check the Firebase key file and try again.',
+            'not-configured'     => 'Push notifications are not set up yet.',
+            'sku-not-found'      => 'No product has this SKU.',
+            'setup'              => 'Push notifications are not set up yet. Upload your Firebase service account key to :file using cPanel File Manager.',
+            'status'             => ['sent' => 'Sent', 'failed' => 'Failed', 'sending' => 'Sending'],
+        ],
         'wallet' => [
             'title'     => 'Wallet (store credit)',
             'balance'   => 'Balance',

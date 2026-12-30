@@ -22,6 +22,15 @@ echo.
 echo ==== Checking the key with the live store ====
 powershell -NoProfile -Command "try { $r = Invoke-WebRequest -UseBasicParsing -Uri 'https://shop.harboureg.com/api/harbouredge/home-banners' -Headers @{ 'X-STOREFRONT-KEY' = '%KEY%' }; if ($r.StatusCode -eq 200) { Write-Host 'Key accepted by the store.' -ForegroundColor Green; exit 0 } } catch { }; Write-Host 'The store REJECTED this key. Delete harbouredge-app-key.txt and run this again with the key from the server.' -ForegroundColor Red; exit 1" || goto badkey
 echo.
+echo ==== Push notifications (Firebase) ====
+set "FIREBASE="
+for /f "usebackq delims=" %%F in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0firebase-defines.ps1"`) do set "FIREBASE=%%F"
+if "%FIREBASE%"=="" (
+  echo No android\app\google-services.json found: building WITHOUT push notifications.
+) else (
+  echo Firebase settings found: push notifications are ON.
+)
+echo.
 echo ==== Cleaning old builds and caches ====
 call flutter clean
 if exist "%USERPROFILE%\Downloads\HarbourEdge.apk" del /q "%USERPROFILE%\Downloads\HarbourEdge.apk"
@@ -31,7 +40,7 @@ call flutter pub get || goto failed
 echo.
 echo ==== Building the release APK (a few minutes) ====
 echo Progress is saved to build.log in this folder. Keep this window open until it says DONE.
-call flutter build apk --release --dart-define=API_BASE_URL=https://shop.harboureg.com --dart-define=STOREFRONT_KEY=%KEY% > "%~dp0build.log" 2>&1 || goto failed
+call flutter build apk --release --dart-define=API_BASE_URL=https://shop.harboureg.com --dart-define=STOREFRONT_KEY=%KEY% %FIREBASE% > "%~dp0build.log" 2>&1 || goto failed
 copy /y "build\app\outputs\flutter-apk\app-release.apk" "%USERPROFILE%\Downloads\HarbourEdge.apk" >nul
 echo.
 echo ==== DONE ====

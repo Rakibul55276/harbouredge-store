@@ -5,9 +5,11 @@ use App\Checkout\CheckoutExtrasServiceProvider;
 use App\Orders\OrderTrackingServiceProvider;
 use App\Payment\Moyasar\MoyasarServiceProvider;
 use App\Providers\AppServiceProvider;
+use App\Push\PushServiceProvider;
 use App\Quotes\QuoteApiServiceProvider;
 use App\Shipping\Saudi\SaudiShippingServiceProvider;
 use App\Storefront\StorefrontServiceProvider;
+use App\Suggestions\SuggestionServiceProvider;
 use App\Wallet\WalletServiceProvider;
 use Webkul\Admin\Providers\AdminServiceProvider;
 use Webkul\Attribute\Providers\AttributeServiceProvider;
@@ -112,6 +114,8 @@ return [
     CheckoutExtrasServiceProvider::class,
     OrderTrackingServiceProvider::class,
     WalletServiceProvider::class,
+    PushServiceProvider::class,
+    SuggestionServiceProvider::class,
 
     /*
      * B2B Suite queries the store config while booting, so it is only loaded once the base store

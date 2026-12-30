@@ -42,6 +42,9 @@ class ApiClient {
   /// `en` or `ar`; product and category names come back in this language.
   String locale = 'en';
 
+  /// Anonymous id of this phone, so suggestions work before the customer signs in.
+  String? visitorId;
+
   Uri _uri(String path, [Map<String, dynamic>? query]) {
     final params = <String, String>{};
     query?.forEach((key, value) {
@@ -51,12 +54,13 @@ class ApiClient {
   }
 
   Map<String, String> _headers({bool auth = true}) => {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-        'X-STOREFRONT-KEY': AppConfig.storefrontKey,
-        'X-Locale': locale,
-        if (auth && token != null) 'Authorization': 'Bearer $token',
-      };
+    'Accept': 'application/json',
+    'Content-Type': 'application/json',
+    'X-STOREFRONT-KEY': AppConfig.storefrontKey,
+    'X-Locale': locale,
+    if (visitorId != null) 'X-Visitor-Id': visitorId!,
+    if (auth && token != null) 'Authorization': 'Bearer $token',
+  };
 
   Future<dynamic> get(String path, {Map<String, dynamic>? query, bool auth = true}) async {
     final response = await _send(() => _http.get(_uri(path, query), headers: _headers(auth: auth)));
@@ -78,7 +82,11 @@ class ApiClient {
 
   Future<dynamic> post(String path, [Map<String, dynamic>? body, bool auth = true]) async {
     final response = await _send(
-      () => _http.post(_uri(path), headers: _headers(auth: auth), body: jsonEncode(body ?? const {})),
+      () => _http.post(
+        _uri(path),
+        headers: _headers(auth: auth),
+        body: jsonEncode(body ?? const {}),
+      ),
     );
     return _decode(response);
   }

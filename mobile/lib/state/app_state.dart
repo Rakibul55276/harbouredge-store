@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,8 +14,8 @@ import '../models/models.dart';
 /// customer's token after sign-in (the guest cart is merged into the customer's cart then).
 class AppState extends ChangeNotifier {
   AppState({ApiClient? api, FlutterSecureStorage? storage})
-      : api = api ?? ApiClient(),
-        _storage = storage ?? const FlutterSecureStorage();
+    : api = api ?? ApiClient(),
+      _storage = storage ?? const FlutterSecureStorage();
 
   final ApiClient api;
   final FlutterSecureStorage _storage;
@@ -21,6 +23,7 @@ class AppState extends ChangeNotifier {
   static const _guestKey = 'guest_cart_token';
   static const _customerKey = 'customer_token';
   static const _localeKey = 'locale';
+  static const _visitorKey = 'visitor_id';
 
   String locale = 'en';
   String? _guestToken;
@@ -38,6 +41,12 @@ class AppState extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     locale = prefs.getString(_localeKey) ?? (PlatformDispatcher.instance.locale.languageCode == 'ar' ? 'ar' : 'en');
     api.locale = locale;
+    api.visitorId = prefs.getString(_visitorKey);
+    if (api.visitorId == null) {
+      final random = Random.secure();
+      api.visitorId = List.generate(16, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+      await prefs.setString(_visitorKey, api.visitorId!);
+    }
     await _loadLocalLists(prefs);
     _guestToken = await _storage.read(key: _guestKey);
     _customerToken = await _storage.read(key: _customerKey);
@@ -61,6 +70,49 @@ class AppState extends ChangeNotifier {
     api.locale = value;
     (await SharedPreferences.getInstance()).setString(_localeKey, value);
     notifyListeners();
+    onLocaleChanged?.call(value);
+    registerDevice();
+  }
+
+  // ---------------------------------------------------------------- push notifications and suggestions
+
+  /// This phone's push token, once Firebase has given one.
+  String? pushToken;
+
+  /// Called when the language changes, so the phone can move to that language's offers.
+  void Function(String locale)? onLocaleChanged;
+
+  /// Links this phone's push token to whoever is signed in (or to nobody). Failures are retried next time.
+  Future<void> registerDevice() async {
+    final token = pushToken;
+    if (token == null) return;
+    try {
+      await api.post('/harbouredge/devices', {'token': token, 'platform': 'android', 'locale': locale});
+    } catch (_) {}
+  }
+
+  /// Notes a product the customer opened, for "Suggested for you".
+  void recordView(int productId) {
+    api.post('/harbouredge/activity', {'kind': 'view', 'product_id': productId}).catchError((_) => null);
+  }
+
+  /// Notes a search the customer made, for "Suggested for you".
+  void recordSearch(String term) {
+    final q = term.trim();
+    if (q.length < 2) return;
+    api
+        .post('/harbouredge/activity', {'kind': 'search', 'term': q.length > 100 ? q.substring(0, 100) : q})
+        .catchError((_) => null);
+  }
+
+  /// Products picked for this customer from what they bought, opened and searched for.
+  Future<List<Product>> suggestions() async {
+    final data = await api.get('/harbouredge/suggestions');
+    final body = data is Map ? data['data'] : null;
+    final raw = body is Map ? body['ids'] : null;
+    final ids = (raw is List ? raw : const []).map((e) => int.tryParse('$e')).whereType<int>();
+    final results = await Future.wait(ids.take(12).map((id) => product(id).then<Product?>((p) => p).catchError((_) => null)));
+    return results.whereType<Product>().where((p) => p.saleable).toList();
   }
 
   // ---------------------------------------------------------------- favourites and recent searches (on this phone)
@@ -134,15 +186,15 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> increment(int productId) => _withBusy(productId, () async {
-        final line = cartItemFor(productId);
-        line == null ? await addToCart(productId, 1) : await updateItem(line.id, line.quantity + 1);
-      });
+    final line = cartItemFor(productId);
+    line == null ? await addToCart(productId, 1) : await updateItem(line.id, line.quantity + 1);
+  });
 
   Future<void> decrement(int productId) => _withBusy(productId, () async {
-        final line = cartItemFor(productId);
-        if (line == null) return;
-        line.quantity > 1 ? await updateItem(line.id, line.quantity - 1) : await removeItem(line.id);
-      });
+    final line = cartItemFor(productId);
+    if (line == null) return;
+    line.quantity > 1 ? await updateItem(line.id, line.quantity - 1) : await removeItem(line.id);
+  });
 
   // ---------------------------------------------------------------- catalogue
 
@@ -152,14 +204,11 @@ class AppState extends ChangeNotifier {
     return roots.isNotEmpty && roots.first.children.isNotEmpty ? roots.first.children : roots;
   }
 
-  Future<Page<Product>> products({String? query, int? categoryId, bool featured = false, int page = 1}) =>
-      api.getPage('/shop/products', Product.fromJson, query: {
-        'query': query,
-        'category_id': categoryId,
-        'featured': featured ? 1 : null,
-        'page': page,
-        'per_page': 20,
-      });
+  Future<Page<Product>> products({String? query, int? categoryId, bool featured = false, int page = 1}) => api.getPage(
+    '/shop/products',
+    Product.fromJson,
+    query: {'query': query, 'category_id': categoryId, 'featured': featured ? 1 : null, 'page': page, 'per_page': 20},
+  );
 
   Future<Product> product(int id) async => Product.fromJson(await api.get('/shop/products/$id') as Map<String, dynamic>);
 
@@ -356,8 +405,9 @@ class AppState extends ChangeNotifier {
 
   /// Sends a Moyasar payment id to the store, which verifies it and creates the order.
   Future<String> confirmMoyasar(String paymentId) async {
-    final data = ((await api.post('/harbouredge/moyasar/confirm', {'payment_id': paymentId})) as Map<String, dynamic>)['data']
-        as Map<String, dynamic>;
+    final data =
+        ((await api.post('/harbouredge/moyasar/confirm', {'payment_id': paymentId})) as Map<String, dynamic>)['data']
+            as Map<String, dynamic>;
     await _afterOrder();
     return '${data['increment_id'] ?? data['order_id']}';
   }
@@ -382,6 +432,7 @@ class AppState extends ChangeNotifier {
     await _setGuestToken(null);
     await loadProfile();
     await loadCart();
+    registerDevice();
   }
 
   Future<void> register({
@@ -418,6 +469,7 @@ class AppState extends ChangeNotifier {
     await _clearCustomer();
     cart = null;
     notifyListeners();
+    registerDevice();
   }
 
   /// The signed-in customer's store credit balance and history.

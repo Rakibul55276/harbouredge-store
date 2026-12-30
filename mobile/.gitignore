@@ -59,3 +59,6 @@ harbouredge-app-key.txt
 # Keys for running from VS Code (made by the emulator/VS Code setup)
 .dart-defines.env
 .dart-defines.local.env
+
+# Firebase app settings (kept on the PC only)
+android/app/google-services.json

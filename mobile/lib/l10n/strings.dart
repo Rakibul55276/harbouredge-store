@@ -55,7 +55,8 @@ const Map<String, Map<String, String>> _strings = {
     'checkout.noteHint': 'Delivery time, site contact, certificates you need...',
     'bank.title': 'Our bank account',
     'bank.intro': 'After you place the order, transfer the total to this account and use your order number as the reference.',
-    'bank.afterOrder': 'Please transfer the order total to this account and use your order number as the reference. We prepare your order as soon as the money arrives.',
+    'bank.afterOrder':
+        'Please transfer the order total to this account and use your order number as the reference. We prepare your order as soon as the money arrives.',
     'bank.bank': 'Bank',
     'bank.accountName': 'Account name',
     'bank.iban': 'IBAN',
@@ -89,7 +90,8 @@ const Map<String, Map<String, String>> _strings = {
     'wallet.title': 'Wallet',
     'wallet.balance': 'Available balance',
     'wallet.subtitle': 'Store credit you can spend on any order',
-    'wallet.how': 'At checkout, choose “Wallet balance” as the payment method. It appears when your balance covers the order total.',
+    'wallet.how':
+        'At checkout, choose “Wallet balance” as the payment method. It appears when your balance covers the order total.',
     'wallet.history': 'History',
     'wallet.empty': 'No wallet activity yet. Refunds and credit from HarbourEdge will appear here.',
     'wallet.shop': 'Start shopping',
@@ -143,6 +145,9 @@ const Map<String, Map<String, String>> _strings = {
     'home.deals': 'Hot deals',
     'home.deals.sub': 'Limited-time prices on safety gear',
     'home.explore': 'Explore products',
+    'home.suggested': 'Suggested for you',
+    'home.suggested.sub': 'Based on what you view and buy',
+    'push.view': 'View',
     'home.viewAll': 'View all products',
     'promo1.title': 'Certified safety gear',
     'promo1.text': 'Helmets, boots, gloves and more, ready to deliver.',
@@ -371,6 +376,9 @@ const Map<String, Map<String, String>> _strings = {
     'home.deals': 'عروض مميزة',
     'home.deals.sub': 'أسعار لفترة محدودة على معدات السلامة',
     'home.explore': 'تصفح المنتجات',
+    'home.suggested': 'مقترحة لك',
+    'home.suggested.sub': 'بناءً على ما تتصفحه وتشتريه',
+    'push.view': 'عرض',
     'home.viewAll': 'عرض جميع المنتجات',
     'promo1.title': 'معدات سلامة معتمدة',
     'promo1.text': 'خوذ، أحذية، قفازات والمزيد جاهزة للتوصيل.',
@@ -471,10 +479,8 @@ String translate(String locale, String key, [Map<String, String> args = const {}
 
 extension Translate on BuildContext {
   /// Text in the app's current language.
-  String t(String key, [Map<String, String> args = const {}]) =>
-      translate(watch<AppState>().locale, key, args);
+  String t(String key, [Map<String, String> args = const {}]) => translate(watch<AppState>().locale, key, args);
 
   /// Same as [t] for use outside build (callbacks).
-  String tr(String key, [Map<String, String> args = const {}]) =>
-      translate(read<AppState>().locale, key, args);
+  String tr(String key, [Map<String, String> args = const {}]) => translate(read<AppState>().locale, key, args);
 }

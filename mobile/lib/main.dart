@@ -8,13 +8,23 @@ import 'l10n/strings.dart';
 import 'screens/account_screens.dart';
 import 'screens/cart_screen.dart';
 import 'screens/catalog_screens.dart';
+import 'services/push.dart';
 import 'state/app_state.dart';
 import 'theme.dart';
 import 'widgets/common.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(ChangeNotifierProvider(create: (_) => AppState()..init(), child: const HarbourEdgeApp()));
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) {
+        final app = AppState();
+        app.init().then((_) => PushService.start(app));
+        return app;
+      },
+      child: const HarbourEdgeApp(),
+    ),
+  );
 }
 
 class HarbourEdgeApp extends StatelessWidget {
@@ -26,6 +36,8 @@ class HarbourEdgeApp extends StatelessWidget {
     return MaterialApp(
       title: 'HarbourEdge',
       debugShowCheckedModeBanner: false,
+      navigatorKey: PushService.navigatorKey,
+      scaffoldMessengerKey: PushService.messengerKey,
       theme: buildTheme(app.locale),
       locale: Locale(app.locale),
       supportedLocales: const [Locale('en'), Locale('ar')],
@@ -55,64 +67,70 @@ class HomeShell extends StatelessWidget {
           if (!didPop) shellTab.value = 0;
         },
         child: Scaffold(
-          body: IndexedStack(index: tab, children: [
-            const HomeScreen(),
-            const CategoriesScreen(),
-            const FavouritesScreen(),
-            CartScreen(onShop: () => shellTab.value = 0),
-            const AccountScreen(),
-          ]),
-          bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
-            if (tab != 3) CartBar(onTap: () => shellTab.value = 3),
-            NavigationBar(
-              selectedIndex: tab,
-              onDestinationSelected: (i) => shellTab.value = i,
-              destinations: [
-                NavigationDestination(
-                  icon: const Icon(Icons.home_outlined),
-                  selectedIcon: const Icon(Icons.home_rounded),
-                  label: context.t('nav.home'),
-                ),
-                NavigationDestination(
-                  icon: const Icon(Icons.grid_view_outlined),
-                  selectedIcon: const Icon(Icons.grid_view_rounded),
-                  label: context.t('nav.categories'),
-                ),
-                NavigationDestination(
-                  icon: Badge(
-                    isLabelVisible: app.favourites.isNotEmpty,
-                    smallSize: 8,
-                    backgroundColor: Brand.sale,
-                    child: const Icon(Icons.favorite_border_rounded),
+          body: IndexedStack(
+            index: tab,
+            children: [
+              const HomeScreen(),
+              const CategoriesScreen(),
+              const FavouritesScreen(),
+              CartScreen(onShop: () => shellTab.value = 0),
+              const AccountScreen(),
+            ],
+          ),
+          bottomNavigationBar: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (tab != 3) CartBar(onTap: () => shellTab.value = 3),
+              NavigationBar(
+                selectedIndex: tab,
+                onDestinationSelected: (i) => shellTab.value = i,
+                destinations: [
+                  NavigationDestination(
+                    icon: const Icon(Icons.home_outlined),
+                    selectedIcon: const Icon(Icons.home_rounded),
+                    label: context.t('nav.home'),
                   ),
-                  selectedIcon: const Icon(Icons.favorite_rounded),
-                  label: context.t('nav.saved'),
-                ),
-                NavigationDestination(
-                  icon: Badge(
-                    isLabelVisible: count > 0,
-                    backgroundColor: Brand.amber,
-                    textColor: Brand.navy,
-                    label: Text('$count'),
-                    child: const Icon(Icons.shopping_bag_outlined),
+                  NavigationDestination(
+                    icon: const Icon(Icons.grid_view_outlined),
+                    selectedIcon: const Icon(Icons.grid_view_rounded),
+                    label: context.t('nav.categories'),
                   ),
-                  selectedIcon: Badge(
-                    isLabelVisible: count > 0,
-                    backgroundColor: Brand.amber,
-                    textColor: Brand.navy,
-                    label: Text('$count'),
-                    child: const Icon(Icons.shopping_bag_rounded),
+                  NavigationDestination(
+                    icon: Badge(
+                      isLabelVisible: app.favourites.isNotEmpty,
+                      smallSize: 8,
+                      backgroundColor: Brand.sale,
+                      child: const Icon(Icons.favorite_border_rounded),
+                    ),
+                    selectedIcon: const Icon(Icons.favorite_rounded),
+                    label: context.t('nav.saved'),
                   ),
-                  label: context.t('nav.cart'),
-                ),
-                NavigationDestination(
-                  icon: const Icon(Icons.person_outline_rounded),
-                  selectedIcon: const Icon(Icons.person_rounded),
-                  label: context.t('nav.account'),
-                ),
-              ],
-            ),
-          ]),
+                  NavigationDestination(
+                    icon: Badge(
+                      isLabelVisible: count > 0,
+                      backgroundColor: Brand.amber,
+                      textColor: Brand.navy,
+                      label: Text('$count'),
+                      child: const Icon(Icons.shopping_bag_outlined),
+                    ),
+                    selectedIcon: Badge(
+                      isLabelVisible: count > 0,
+                      backgroundColor: Brand.amber,
+                      textColor: Brand.navy,
+                      label: Text('$count'),
+                      child: const Icon(Icons.shopping_bag_rounded),
+                    ),
+                    label: context.t('nav.cart'),
+                  ),
+                  NavigationDestination(
+                    icon: const Icon(Icons.person_outline_rounded),
+                    selectedIcon: const Icon(Icons.person_rounded),
+                    label: context.t('nav.account'),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -124,17 +142,23 @@ class _Splash extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Scaffold(
-        backgroundColor: Brand.amber,
-        body: Center(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.shield_rounded, size: 72, color: Brand.navy),
-            SizedBox(height: 12),
-            Text('HarbourEdge', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Brand.navy)),
-            SizedBox(height: 24),
-            SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.6, color: Brand.navy)),
-          ]),
-        ),
-      );
+    backgroundColor: Brand.amber,
+    body: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.shield_rounded, size: 72, color: Brand.navy),
+          SizedBox(height: 12),
+          Text(
+            'HarbourEdge',
+            style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Brand.navy),
+          ),
+          SizedBox(height: 24),
+          SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.6, color: Brand.navy)),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Keeps the app's data fresh: reloads when the app comes back to the front and every 90 seconds while open.

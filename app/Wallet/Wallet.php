@@ -4,6 +4,7 @@ namespace App\Wallet;
 
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Webkul\Customer\Repositories\CustomerRepository;
 
 /**
@@ -60,7 +61,7 @@ class Wallet
      */
     public function credit(int $customerId, float $amount, string $type, ?string $reason = null, ?int $orderId = null, ?int $adminId = null): WalletTransaction
     {
-        return $this->walletTransactionRepository->create([
+        $transaction = $this->walletTransactionRepository->create([
             'customer_id' => $customerId,
             'amount' => round(abs($amount), 2),
             'type' => $type,
@@ -68,6 +69,10 @@ class Wallet
             'order_id' => $orderId,
             'admin_id' => $adminId,
         ]);
+
+        Event::dispatch('harbouredge.wallet.changed', $transaction);
+
+        return $transaction;
     }
 
     /**
@@ -79,7 +84,7 @@ class Wallet
     {
         $amount = round(abs($amount), 2);
 
-        return DB::transaction(function () use ($customerId, $amount, $type, $reason, $orderId, $adminId) {
+        $transaction = DB::transaction(function () use ($customerId, $amount, $type, $reason, $orderId, $adminId) {
             $this->customerRepository->getModel()->whereKey($customerId)->lockForUpdate()->first();
 
             if ($this->balance($customerId) + 0.001 < $amount) {
@@ -95,6 +100,10 @@ class Wallet
                 'admin_id' => $adminId,
             ]);
         });
+
+        Event::dispatch('harbouredge.wallet.changed', $transaction);
+
+        return $transaction;
     }
 
     /**

@@ -39,7 +39,10 @@
                 aria-modal="true"
                 aria-labelledby="he-bank-title"
             >
-                <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+                <div
+                    class="rounded-2xl bg-white p-6 shadow-2xl"
+                    style="width: 100%; max-width: 440px;"
+                >
                     <div class="flex items-center gap-3">
                         <span
                             class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl"
@@ -60,7 +63,10 @@
                     </p>
 
                     <template v-if="bank && bank.iban">
-                        <dl class="mt-4 grid gap-3 rounded-xl bg-zinc-50 p-4 text-sm">
+                        <dl
+                            class="mt-4 grid gap-3 rounded-xl p-4 text-sm"
+                            style="background: #F4F4F5;"
+                        >
                             <div v-if="bank.bank_name">
                                 <dt class="text-zinc-500">@lang('shop::app.harbouredge.bank-transfer.bank')</dt>
                                 <dd class="font-semibold" v-text="bank.bank_name"></dd>
@@ -75,7 +81,8 @@
                                 <dt class="text-zinc-500">@lang('shop::app.harbouredge.bank-transfer.iban')</dt>
                                 <dd class="flex items-center justify-between gap-3">
                                     <span
-                                        class="font-mono text-base font-semibold"
+                                        class="text-base font-semibold"
+                                        style="font-family: ui-monospace, monospace; letter-spacing: .02em;"
                                         dir="ltr"
                                         v-text="bank.iban_display"
                                     ></span>
@@ -99,7 +106,8 @@
                     </template>
 
                     <p
-                        class="mt-4 whitespace-pre-line rounded-xl bg-zinc-50 p-4 text-sm font-medium"
+                        class="mt-4 whitespace-pre-line rounded-xl p-4 text-sm font-medium"
+                        style="background: #F4F4F5;"
                         dir="auto"
                         v-else-if="bank && bank.details"
                         v-text="bank.details"

@@ -50,7 +50,8 @@
                         <dt class="text-zinc-500">@lang('shop::app.harbouredge.bank-transfer.'.$label)</dt>
                         <dd class="flex items-center justify-between gap-3">
                             <span
-                                class="font-mono text-base font-semibold"
+                                class="text-base font-semibold"
+                                style="font-family: ui-monospace, monospace; letter-spacing: .02em;"
                                 dir="ltr"
                             >{{ $shown }}</span>
 

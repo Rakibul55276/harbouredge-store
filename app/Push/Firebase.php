@@ -10,7 +10,8 @@ use Throwable;
 /**
  * Sends push notifications through Firebase Cloud Messaging (HTTP v1).
  *
- * The Firebase service account key is a file the team uploads to storage/app, so the secret never
+ * The Firebase service account key is a file the team uploads to storage/app (as
+ * firebase-service-account.json, or under the name Firebase gives it), so the secret never
  * goes through the admin or the code. Without it nothing is sent and the store works as before.
  * Sending happens during the request because the host does not run scheduled jobs.
  */
@@ -34,6 +35,10 @@ class Firebase
         $path = storage_path(self::KEY_FILE);
 
         if (! is_file($path)) {
+            $path = collect(glob(storage_path('app/*-firebase-adminsdk-*.json')) ?: [])->sort()->last();
+        }
+
+        if (! $path || ! is_file($path)) {
             return null;
         }
 

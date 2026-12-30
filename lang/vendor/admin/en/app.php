@@ -44,7 +44,7 @@ return [
             'failed'             => 'Firebase did not accept the offer. Check the Firebase key file and try again.',
             'not-configured'     => 'Push notifications are not set up yet.',
             'sku-not-found'      => 'No product has this SKU.',
-            'setup'              => 'Push notifications are not set up yet. Upload your Firebase service account key to :file using cPanel File Manager.',
+            'setup'              => 'Push notifications are not set up yet. Upload the Firebase service account key file (named like your-project-firebase-adminsdk-….json) to storage/app using cPanel File Manager.',
             'status'             => ['sent' => 'Sent', 'failed' => 'Failed', 'sending' => 'Sending'],
         ],
         'wallet' => [

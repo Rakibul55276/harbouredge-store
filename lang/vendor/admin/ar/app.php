@@ -44,7 +44,7 @@ return [
             'failed'             => 'لم يقبل Firebase العرض. تحقق من ملف مفتاح Firebase وحاول مرة أخرى.',
             'not-configured'     => 'لم يتم إعداد الإشعارات بعد.',
             'sku-not-found'      => 'لا يوجد منتج بهذا الرمز.',
-            'setup'              => 'لم يتم إعداد الإشعارات بعد. ارفع مفتاح حساب خدمة Firebase إلى :file باستخدام مدير الملفات في cPanel.',
+            'setup'              => 'لم يتم إعداد الإشعارات بعد. ارفع ملف مفتاح حساب خدمة Firebase (اسمه مثل your-project-firebase-adminsdk-….json) إلى المجلد storage/app باستخدام مدير الملفات في cPanel.',
             'status'             => ['sent' => 'تم الإرسال', 'failed' => 'فشل', 'sending' => 'جارٍ الإرسال'],
         ],
         'wallet' => [

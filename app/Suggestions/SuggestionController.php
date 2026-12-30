@@ -44,15 +44,67 @@ class SuggestionController extends Controller
     }
 
     /**
-     * Suggested product ids for the app.
+     * Suggested products for the app, as ready-made cards in one reply.
+     *
+     * The list of ids stays empty, so older app builds that fetched each id on its own show no row
+     * instead of sending a dozen product requests at once.
      */
     public function api(Request $request): JsonResponse
     {
-        return response()->json(['data' => $this->recommender->suggest(
+        $suggestions = $this->recommender->suggest(
             Auth::guard('sanctum')->id(),
             $this->visitor($request),
             12,
-        )]);
+        );
+
+        return response()->json(['data' => [
+            'ids' => [],
+            'personal' => $suggestions['personal'],
+            'products' => $this->cards($suggestions['ids']),
+        ]]);
+    }
+
+    /**
+     * Light product cards for the app, in the order given, leaving out products that cannot be bought.
+     *
+     * @param  array<int, int>  $ids
+     * @return array<int, array<string, mixed>>
+     */
+    protected function cards(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        return $this->productRepository->findWhereIn('id', $ids)
+            ->sortBy(fn ($product) => array_search($product->id, $ids, true))
+            ->filter(fn ($product) => $product->getTypeInstance()->isSaleable())
+            ->map(function ($product) {
+                $prices = $product->getTypeInstance()->getProductPrices();
+
+                $image = product_image()->getProductBaseImage($product);
+
+                $regular = (float) ($prices['regular']['price'] ?? 0);
+
+                $final = (float) ($prices['final']['price'] ?? $regular);
+
+                $onSale = $final > 0 && $final < $regular;
+
+                return [
+                    'id' => $product->id,
+                    'sku' => $product->sku,
+                    'type' => $product->type,
+                    'name' => $product->name,
+                    'price' => $onSale ? $regular : $final,
+                    'formattedPrice' => $onSale ? $prices['regular']['formatted_price'] : $prices['final']['formatted_price'],
+                    'specialPrice' => $onSale ? $final : null,
+                    'formattedSpecialPrice' => $onSale ? $prices['final']['formatted_price'] : null,
+                    'baseImageUrl' => $image['medium_image_url'] ?? null,
+                    'isSaleable' => true,
+                ];
+            })
+            ->values()
+            ->all();
     }
 
     /**

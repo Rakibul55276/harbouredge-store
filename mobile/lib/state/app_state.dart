@@ -105,14 +105,16 @@ class AppState extends ChangeNotifier {
         .catchError((_) => null);
   }
 
-  /// Products picked for this customer from what they bought, opened and searched for.
+  /// Products picked for this customer from what they bought, opened and searched for, in one call.
   Future<List<Product>> suggestions() async {
     final data = await api.get('/harbouredge/suggestions');
     final body = data is Map ? data['data'] : null;
-    final raw = body is Map ? body['ids'] : null;
-    final ids = (raw is List ? raw : const []).map((e) => int.tryParse('$e')).whereType<int>();
-    final results = await Future.wait(ids.take(12).map((id) => product(id).then<Product?>((p) => p).catchError((_) => null)));
-    return results.whereType<Product>().where((p) => p.saleable).toList();
+    final raw = body is Map ? body['products'] : null;
+    return (raw is List ? raw : const [])
+        .whereType<Map<String, dynamic>>()
+        .map(Product.fromJson)
+        .where((p) => p.saleable)
+        .toList();
   }
 
   // ---------------------------------------------------------------- favourites and recent searches (on this phone)

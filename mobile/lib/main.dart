@@ -183,7 +183,7 @@ class _LiveRefresherState extends State<_LiveRefresher> with WidgetsBindingObser
 
   void _start() {
     _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 90), (_) => context.read<AppState>().refreshLive());
+    _timer = Timer.periodic(const Duration(minutes: 5), (_) => context.read<AppState>().refreshLive());
   }
 
   @override

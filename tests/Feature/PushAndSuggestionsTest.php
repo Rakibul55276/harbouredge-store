@@ -12,6 +12,7 @@ use Webkul\Customer\Models\Customer;
 use Webkul\Faker\Helpers\Product as ProductFaker;
 
 use function Pest\Laravel\get;
+use function Pest\Laravel\getJson;
 
 uses(AdminTestCase::class);
 
@@ -78,4 +79,13 @@ it('serves suggestions to the website as product cards', function () {
     get(route('shop.harbouredge.suggestions'))
         ->assertOk()
         ->assertJsonStructure(['data', 'personal']);
+});
+
+it('serves suggestions to the app as cards in one reply', function () {
+    (new ProductFaker)->getSimpleProductFactory()->count(2)->create();
+
+    getJson('api/harbouredge/suggestions', appHeaders())
+        ->assertOk()
+        ->assertJsonPath('data.ids', [])
+        ->assertJsonStructure(['data' => ['personal', 'products' => [['id', 'name', 'price', 'formattedPrice', 'baseImageUrl']]]]);
 });

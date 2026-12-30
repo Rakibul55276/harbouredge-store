@@ -62,3 +62,6 @@ harbouredge-app-key.txt
 
 # Firebase app settings (kept on the PC only)
 android/app/google-services.json
+
+# Emulator test log
+emulator-test.log

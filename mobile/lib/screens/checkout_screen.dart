@@ -54,6 +54,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   BankInfo? _bank;
   bool _bankLoaded = false;
   String? _walletHint;
+  bool _walletShort = false;
 
   @override
   void initState() {
@@ -108,14 +109,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       await app.saveShipping(_shippingMethod!);
       await app.loadCart();
       _payments = await app.paymentOptions();
-      _paymentMethod = _payments.isNotEmpty ? _payments.first.method : null;
       _walletHint = null;
-      if (app.signedIn && !_payments.any((p) => p.method == 'wallet')) {
+      _walletShort = false;
+      if (app.signedIn) {
         try {
           final wallet = await app.wallet();
-          if (wallet.balance > 0) _walletHint = wallet.formattedBalance;
+          final offered = _payments.any((p) => p.method == 'wallet');
+          _walletShort = offered && wallet.balance + 0.001 < (app.cart?.grandTotal ?? 0);
+          if (!offered && wallet.balance > 0) _walletHint = wallet.formattedBalance;
         } catch (_) {}
       }
+      final usable = _payments.where((p) => !(p.method == 'wallet' && _walletShort));
+      _paymentMethod = usable.isNotEmpty ? usable.first.method : null;
       setState(() => _step = 2);
     });
   }
@@ -296,8 +301,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           .map(
                             (p) => RadioListTile<String>(
                               value: p.method,
+                              enabled: !(p.method == 'wallet' && _walletShort),
+                              secondary: p.method == 'wallet'
+                                  ? Icon(Icons.account_balance_wallet_rounded, color: _walletShort ? Brand.grey : Brand.navy)
+                                  : null,
                               title: Text(p.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                              subtitle: p.description.isEmpty ? null : Text(p.description),
+                              subtitle: p.description.isEmpty
+                                  ? null
+                                  : Text(
+                                      p.description,
+                                      style: p.method == 'wallet' && _walletShort
+                                          ? const TextStyle(color: Color(0xFFB45309), fontWeight: FontWeight.w600)
+                                          : null,
+                                    ),
                             ),
                           )
                           .toList(),

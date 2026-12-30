@@ -15,6 +15,10 @@ Route::middleware(['web', 'shop', PreventRequestsDuringMaintenance::class, 'cust
     ->get('customer/account/wallet', [WalletController::class, 'index'])
     ->name('shop.customers.account.wallet.index');
 
+Route::middleware(['web', 'shop', NoCacheMiddleware::class])
+    ->get('harbouredge/checkout/wallet-status', [WalletController::class, 'checkoutStatus'])
+    ->name('shop.harbouredge.checkout.wallet-status');
+
 Route::middleware(['web', 'admin'])->prefix(config('app.admin_url'))->group(function () {
     Route::post('harbouredge/customers/{id}/wallet', [WalletAdminController::class, 'store'])
         ->whereNumber('id')

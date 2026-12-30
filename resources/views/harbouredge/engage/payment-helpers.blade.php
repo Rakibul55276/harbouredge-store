@@ -165,7 +165,15 @@
                 document.addEventListener('change', this.onChange);
 
                 this.observer = new MutationObserver(() => {
-                    this.walletOffered = !! document.getElementById('wallet');
+                    const wallet = document.getElementById('wallet');
+
+                    this.walletOffered = !! wallet;
+
+                    if (wallet && wallet !== this.checkedWallet) {
+                        this.checkedWallet = wallet;
+
+                        this.checkWallet(wallet);
+                    }
                 });
 
                 this.observer.observe(document.body, { childList: true, subtree: true });
@@ -180,6 +188,28 @@
             },
 
             methods: {
+                checkWallet(wallet) {
+                    this.$axios.get(@json(route('shop.harbouredge.checkout.wallet-status')))
+                        .then(({ data }) => {
+                            const enough = data?.data?.enough;
+                            const card = wallet.parentElement;
+
+                            wallet.disabled = ! enough;
+
+                            if (card) {
+                                card.style.opacity = enough ? '' : '0.55';
+                                card.style.cursor = enough ? '' : 'not-allowed';
+                                card.style.pointerEvents = enough ? '' : 'none';
+                                card.title = enough ? '' : @json(trans('shop::app.harbouredge.wallet.disabled-title'));
+                            }
+
+                            if (! enough && wallet.checked) {
+                                wallet.checked = false;
+                            }
+                        })
+                        .catch(() => {});
+                },
+
                 copy(text) {
                     const done = () => {
                         this.copied = true;

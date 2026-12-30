@@ -23,7 +23,8 @@ echo ==== Getting packages ====
 call flutter pub get || goto failed
 echo.
 echo ==== Building the release APK (a few minutes) ====
-call flutter build apk --release --dart-define=API_BASE_URL=https://shop.harboureg.com --dart-define=STOREFRONT_KEY=%KEY% || goto failed
+echo Progress is saved to build.log in this folder. Keep this window open until it says DONE.
+call flutter build apk --release --dart-define=API_BASE_URL=https://shop.harboureg.com --dart-define=STOREFRONT_KEY=%KEY% > "%~dp0build.log" 2>&1 || goto failed
 copy /y "build\app\outputs\flutter-apk\app-release.apk" "%USERPROFILE%\Downloads\HarbourEdge.apk" >nul
 echo.
 echo ==== DONE ====
@@ -32,6 +33,8 @@ echo Send it to your phone (WhatsApp, USB or Google Drive) and install it.
 pause
 exit /b 0
 :failed
+echo.
+if exist "%~dp0build.log" powershell -NoProfile -Command "Get-Content -Tail 40 '%~dp0build.log'"
 echo.
 echo ==== BUILD FAILED - send a screenshot of this window to Claude ====
 pause

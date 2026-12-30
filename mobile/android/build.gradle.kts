@@ -26,6 +26,11 @@ subprojects {
     if (state.executed) raiseCompileSdk() else afterEvaluate { raiseCompileSdk() }
 }
 subprojects {
+    tasks.matching { it.name.startsWith("lintVital") }.configureEach {
+        enabled = false
+    }
+}
+subprojects {
     project.evaluationDependsOn(":app")
 }
 

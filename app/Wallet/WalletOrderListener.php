@@ -39,6 +39,15 @@ class WalletOrderListener
             throw new InsufficientBalance(trans('shop::app.harbouredge.wallet.sign-in'));
         }
 
+        $balance = $this->wallet->balance($order->customer_id);
+
+        if ($balance + 0.001 < (float) $order->base_grand_total) {
+            throw new InsufficientBalance(trans('shop::app.harbouredge.wallet.checkout-short-by', [
+                'balance' => core()->formatBasePrice($balance),
+                'missing' => core()->formatBasePrice(round((float) $order->base_grand_total - $balance, 2)),
+            ]));
+        }
+
         $this->wallet->debit(
             $order->customer_id,
             (float) $order->base_grand_total,

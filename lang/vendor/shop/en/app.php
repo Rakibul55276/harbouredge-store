@@ -12,6 +12,7 @@ return [
             'shop'              => 'Start shopping',
             'order'             => 'Order #:order',
             'checkout-balance'  => 'Available balance: :balance',
+            'checkout-short-by' => 'Balance :balance. Not enough for this order: add :missing to your wallet or choose another payment method.',
             'checkout-short'    => 'Your wallet balance is :balance. It can pay for orders up to that amount.',
             'insufficient'      => 'Your wallet balance does not cover this order. Please choose another payment method.',
             'sign-in'           => 'Please sign in to use your wallet.',

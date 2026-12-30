@@ -6,8 +6,8 @@ use Webkul\Checkout\Facades\Cart;
 use Webkul\Payment\Payment\Payment;
 
 /**
- * Pay the whole order from store credit. Offered only to a signed-in customer whose balance
- * covers the cart, so the order is paid and invoiced the moment it is placed.
+ * Pay the whole order from store credit. Offered to every signed-in customer; the description shows the
+ * balance and, when it is not enough, how much is missing, and the order is refused if it is short.
  */
 class WalletPayment extends Payment
 {
@@ -19,21 +19,11 @@ class WalletPayment extends Payment
     protected $code = 'wallet';
 
     /**
-     * Shown only when the balance covers the cart total.
+     * Shown to signed-in customers; guests have no wallet.
      */
     public function isAvailable()
     {
-        if (! $this->getConfigData('active')) {
-            return false;
-        }
-
-        $cart = Cart::getCart();
-
-        if (! $cart?->customer_id || (float) $cart->base_grand_total <= 0) {
-            return false;
-        }
-
-        return app(Wallet::class)->balance($cart->customer_id) + 0.001 >= (float) $cart->base_grand_total;
+        return (bool) $this->getConfigData('active') && (bool) Cart::getCart()?->customer_id;
     }
 
     /**
@@ -49,6 +39,15 @@ class WalletPayment extends Payment
         $cart = Cart::getCart();
 
         $balance = $cart?->customer_id ? app(Wallet::class)->balance($cart->customer_id) : 0;
+
+        $missing = round((float) ($cart?->base_grand_total ?? 0) - $balance, 2);
+
+        if ($missing > 0) {
+            return trans('shop::app.harbouredge.wallet.checkout-short-by', [
+                'balance' => core()->formatBasePrice($balance),
+                'missing' => core()->formatBasePrice($missing),
+            ]);
+        }
 
         return trans('shop::app.harbouredge.wallet.checkout-balance', ['balance' => core()->formatBasePrice($balance)]);
     }

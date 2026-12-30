@@ -7,6 +7,7 @@ import '../l10n/strings.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import '../widgets/bank_details.dart';
 import '../widgets/common.dart';
 import 'cart_screen.dart';
 
@@ -50,6 +51,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   List<PaymentOption> _payments = const [];
   String? _shippingMethod;
   String? _paymentMethod;
+  BankInfo? _bank;
+  bool _bankLoaded = false;
+  String? _walletHint;
 
   @override
   void initState() {
@@ -105,6 +109,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       await app.loadCart();
       _payments = await app.paymentOptions();
       _paymentMethod = _payments.isNotEmpty ? _payments.first.method : null;
+      _walletHint = null;
+      if (app.signedIn && !_payments.any((p) => p.method == 'wallet')) {
+        try {
+          final wallet = await app.wallet();
+          if (wallet.balance > 0) _walletHint = wallet.formattedBalance;
+        } catch (_) {}
+      }
       setState(() => _step = 2);
     });
   }
@@ -131,6 +142,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     });
   }
 
+  Future<void> _showBank() async {
+    if (!_bankLoaded) {
+      try {
+        _bank = await context.read<AppState>().bankInfo();
+      } catch (_) {}
+      _bankLoaded = true;
+    }
+    if (!mounted) return;
+    await showBankDetailsSheet(context, _bank);
+  }
+
   String? _required(String? v) => (v == null || v.trim().isEmpty) ? context.tr('checkout.required') : null;
 
   @override
@@ -151,122 +173,178 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               isActive: _step >= 0,
               content: Form(
                 key: _form,
-                child: Column(children: [
-                  Row(children: [
-                    Expanded(child: _field(_first, 'checkout.first', validator: _required)),
-                    const SizedBox(width: 8),
-                    Expanded(child: _field(_last, 'checkout.last', validator: _required)),
-                  ]),
-                  _field(_email, 'checkout.email', keyboard: TextInputType.emailAddress, validator: (v) {
-                    if (_required(v) != null) return _required(v);
-                    return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v!.trim()) ? null : context.tr('checkout.bad.email');
-                  }),
-                  _field(_company, 'checkout.company'),
-                  _field(_street, 'checkout.street', validator: _required),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: DropdownButtonFormField<String>(
-                      initialValue: _region,
-                      isExpanded: true,
-                      decoration: InputDecoration(labelText: context.t('checkout.region')),
-                      items: saudiRegions
-                          .map((r) => DropdownMenuItem(value: r.code, child: Text(r.label(app.locale))))
-                          .toList(),
-                      onChanged: (v) => setState(() => _region = v),
-                      validator: _required,
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: _field(_first, 'checkout.first', validator: _required)),
+                        const SizedBox(width: 8),
+                        Expanded(child: _field(_last, 'checkout.last', validator: _required)),
+                      ],
                     ),
-                  ),
-                  Autocomplete<String>(
-                    optionsBuilder: (value) => (region?.cities ?? const <String>[])
-                        .where((c) => c.toLowerCase().contains(value.text.toLowerCase())),
-                    onSelected: (v) => _city.text = v,
-                    fieldViewBuilder: (context, controller, focus, onSubmit) {
-                      if (controller.text != _city.text && _city.text.isNotEmpty && controller.text.isEmpty) {
-                        controller.text = _city.text;
-                      }
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: TextFormField(
-                          controller: controller,
-                          focusNode: focus,
-                          decoration: InputDecoration(labelText: context.t('checkout.city')),
-                          onChanged: (v) => _city.text = v,
-                          validator: _required,
-                        ),
-                      );
-                    },
-                  ),
-                  _field(_postcode, 'checkout.postcode', keyboard: TextInputType.number, validator: (v) {
-                    if (_required(v) != null) return _required(v);
-                    return RegExp(r'^\d{5}$').hasMatch(normalisePhone(v!)) ? null : context.tr('checkout.bad.postcode');
-                  }),
-                  _field(_phone, 'checkout.phone', keyboard: TextInputType.phone, validator: (v) {
-                    if (_required(v) != null) return _required(v);
-                    return _phonePattern.hasMatch(normalisePhone(v!)) ? null : context.tr('checkout.bad.phone');
-                  }),
-                  const SizedBox(height: 6),
-                  FilledButton(onPressed: _busy ? null : _saveAddress, child: Text(context.t('checkout.continue'))),
-                ]),
+                    _field(
+                      _email,
+                      'checkout.email',
+                      keyboard: TextInputType.emailAddress,
+                      validator: (v) {
+                        if (_required(v) != null) return _required(v);
+                        return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v!.trim())
+                            ? null
+                            : context.tr('checkout.bad.email');
+                      },
+                    ),
+                    _field(_company, 'checkout.company'),
+                    _field(_street, 'checkout.street', validator: _required),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: DropdownButtonFormField<String>(
+                        initialValue: _region,
+                        isExpanded: true,
+                        decoration: InputDecoration(labelText: context.t('checkout.region')),
+                        items: saudiRegions
+                            .map((r) => DropdownMenuItem(value: r.code, child: Text(r.label(app.locale))))
+                            .toList(),
+                        onChanged: (v) => setState(() => _region = v),
+                        validator: _required,
+                      ),
+                    ),
+                    Autocomplete<String>(
+                      optionsBuilder: (value) =>
+                          (region?.cities ?? const <String>[]).where((c) => c.toLowerCase().contains(value.text.toLowerCase())),
+                      onSelected: (v) => _city.text = v,
+                      fieldViewBuilder: (context, controller, focus, onSubmit) {
+                        if (controller.text != _city.text && _city.text.isNotEmpty && controller.text.isEmpty) {
+                          controller.text = _city.text;
+                        }
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: TextFormField(
+                            controller: controller,
+                            focusNode: focus,
+                            decoration: InputDecoration(labelText: context.t('checkout.city')),
+                            onChanged: (v) => _city.text = v,
+                            validator: _required,
+                          ),
+                        );
+                      },
+                    ),
+                    _field(
+                      _postcode,
+                      'checkout.postcode',
+                      keyboard: TextInputType.number,
+                      validator: (v) {
+                        if (_required(v) != null) return _required(v);
+                        return RegExp(r'^\d{5}$').hasMatch(normalisePhone(v!)) ? null : context.tr('checkout.bad.postcode');
+                      },
+                    ),
+                    _field(
+                      _phone,
+                      'checkout.phone',
+                      keyboard: TextInputType.phone,
+                      validator: (v) {
+                        if (_required(v) != null) return _required(v);
+                        return _phonePattern.hasMatch(normalisePhone(v!)) ? null : context.tr('checkout.bad.phone');
+                      },
+                    ),
+                    const SizedBox(height: 6),
+                    FilledButton(onPressed: _busy ? null : _saveAddress, child: Text(context.t('checkout.continue'))),
+                  ],
+                ),
               ),
             ),
             Step(
               title: Text(context.t('checkout.delivery')),
               isActive: _step >= 1,
-              content: Column(children: [
-                RadioGroup<String>(
-                  groupValue: _shippingMethod,
-                  onChanged: (v) => setState(() => _shippingMethod = v),
-                  child: Column(
-                    children: _shipping
-                        .map((s) => RadioListTile<String>(
+              content: Column(
+                children: [
+                  RadioGroup<String>(
+                    groupValue: _shippingMethod,
+                    onChanged: (v) => setState(() => _shippingMethod = v),
+                    child: Column(
+                      children: _shipping
+                          .map(
+                            (s) => RadioListTile<String>(
                               value: s.method,
-                              title: Text('${s.title} · ${s.formattedPrice}',
-                                  style: const TextStyle(fontWeight: FontWeight.w600)),
+                              title: Text(
+                                '${s.title} · ${s.formattedPrice}',
+                                style: const TextStyle(fontWeight: FontWeight.w600),
+                              ),
                               subtitle: Text(s.description),
-                            ))
-                        .toList(),
+                            ),
+                          )
+                          .toList(),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 6),
-                FilledButton(onPressed: _busy ? null : _saveShipping, child: Text(context.t('checkout.continue'))),
-              ]),
+                  const SizedBox(height: 6),
+                  FilledButton(onPressed: _busy ? null : _saveShipping, child: Text(context.t('checkout.continue'))),
+                ],
+              ),
             ),
             Step(
               title: Text(context.t('checkout.payment')),
               isActive: _step >= 2,
-              content: Column(children: [
-                RadioGroup<String>(
-                  groupValue: _paymentMethod,
-                  onChanged: (v) => setState(() => _paymentMethod = v),
-                  child: Column(
-                    children: _payments
-                        .map((p) => RadioListTile<String>(
+              content: Column(
+                children: [
+                  RadioGroup<String>(
+                    groupValue: _paymentMethod,
+                    onChanged: (v) {
+                      setState(() => _paymentMethod = v);
+                      if (v == 'moneytransfer') _showBank();
+                    },
+                    child: Column(
+                      children: _payments
+                          .map(
+                            (p) => RadioListTile<String>(
                               value: p.method,
                               title: Text(p.title, style: const TextStyle(fontWeight: FontWeight.w600)),
                               subtitle: p.description.isEmpty ? null : Text(p.description),
-                            ))
-                        .toList(),
+                            ),
+                          )
+                          .toList(),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _note,
-                  maxLength: 500,
-                  minLines: 2,
-                  maxLines: 4,
-                  decoration: InputDecoration(
-                    labelText: context.t('checkout.note'),
-                    hintText: context.t('checkout.noteHint'),
-                    border: const OutlineInputBorder(),
+                  if (_paymentMethod == 'moneytransfer')
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        onPressed: _showBank,
+                        icon: const Icon(Icons.account_balance_rounded),
+                        label: Text(context.t('bank.show')),
+                      ),
+                    ),
+                  if (_walletHint != null)
+                    Container(
+                      margin: const EdgeInsets.only(top: 6),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(color: Brand.amberSoft, borderRadius: BorderRadius.circular(14)),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.account_balance_wallet_rounded, color: Brand.navy),
+                          const SizedBox(width: 10),
+                          Expanded(child: Text(context.t('wallet.checkoutShort', {'balance': _walletHint!}))),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _note,
+                    maxLength: 500,
+                    minLines: 2,
+                    maxLines: 4,
+                    decoration: InputDecoration(
+                      labelText: context.t('checkout.note'),
+                      hintText: context.t('checkout.noteHint'),
+                      border: const OutlineInputBorder(),
+                    ),
                   ),
-                ),
-                if (app.cart != null) ...[const SizedBox(height: 8), CartTotals(app.cart!)],
-                const SizedBox(height: 10),
-                FilledButton(
-                  onPressed: _busy ? null : _placeOrder,
-                  child: Text(context.t(_paymentMethod == 'moyasar' ? 'checkout.pay' : 'checkout.place')),
-                ),
-              ]),
+                  if (app.cart != null) ...[const SizedBox(height: 8), CartTotals(app.cart!)],
+                  const SizedBox(height: 10),
+                  FilledButton(
+                    onPressed: _busy ? null : _placeOrder,
+                    child: Text(context.t(_paymentMethod == 'moyasar' ? 'checkout.pay' : 'checkout.place')),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -319,16 +397,14 @@ class _MoyasarPaymentScreenState extends State<MoyasarPaymentScreen> {
 
   Future<void> _onResult(dynamic result) async {
     if (!mounted) return;
-    if (result is PaymentResponse &&
-        (result.status == PaymentStatus.paid || result.status == PaymentStatus.captured)) {
+    if (result is PaymentResponse && (result.status == PaymentStatus.paid || result.status == PaymentStatus.captured)) {
       setState(() => _confirming = true);
       try {
         final orderId = await context.read<AppState>().confirmMoyasar(result.id);
         if (!mounted) return;
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => OrderSuccessScreen(orderId: orderId)),
-          (route) => route.isFirst,
-        );
+        Navigator.of(
+          context,
+        ).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => OrderSuccessScreen(orderId: orderId)), (route) => route.isFirst);
       } catch (e) {
         if (!mounted) return;
         setState(() => _confirming = false);
@@ -347,32 +423,34 @@ class _MoyasarPaymentScreenState extends State<MoyasarPaymentScreen> {
       appBar: AppBar(title: Text(context.t('pay.title'))),
       body: _confirming
           ? Center(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const CircularProgressIndicator(),
-                const SizedBox(height: 16),
-                Text(context.t('pay.verifying')),
-              ]),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [const CircularProgressIndicator(), const SizedBox(height: 16), Text(context.t('pay.verifying'))],
+              ),
             )
-          : ListView(padding: const EdgeInsets.all(16), children: [
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.lock_outline, color: Brand.navy),
-                  title: Text(context.t('cart.total')),
-                  trailing: Text(
-                    'SAR ${((widget.settings['amount'] as num) / 100).toStringAsFixed(2)}',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.lock_outline, color: Brand.navy),
+                    title: Text(context.t('cart.total')),
+                    trailing: Text(
+                      'SAR ${((widget.settings['amount'] as num) / 100).toStringAsFixed(2)}',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              if (_config.applePay != null) ApplePay(config: _config, onPaymentResult: _onResult),
-              if (methods.contains('stcpay')) ...[
                 const SizedBox(height: 12),
-                STCPay(config: _config, onPaymentResult: _onResult),
+                if (_config.applePay != null) ApplePay(config: _config, onPaymentResult: _onResult),
+                if (methods.contains('stcpay')) ...[
+                  const SizedBox(height: 12),
+                  STCPay(config: _config, onPaymentResult: _onResult),
+                ],
+                const SizedBox(height: 12),
+                CreditCard(config: _config, onPaymentResult: _onResult),
               ],
-              const SizedBox(height: 12),
-              CreditCard(config: _config, onPaymentResult: _onResult),
-            ]),
+            ),
     );
   }
 }
@@ -392,39 +470,29 @@ class OrderSuccessScreen extends StatelessWidget {
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.check_circle, color: Colors.green, size: 88),
-              const SizedBox(height: 16),
-              Text(context.t('success.title'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              Text(context.t('success.text', {'id': orderId}), textAlign: TextAlign.center),
-              if (bankTransfer)
-                FutureBuilder<String?>(
-                  future: context.read<AppState>().bankDetails(),
-                  builder: (context, snapshot) {
-                    final details = snapshot.data;
-                    if (details == null || details.trim().isEmpty) return const SizedBox.shrink();
-                    return Container(
-                      margin: const EdgeInsets.only(top: 20),
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEFF6FF),
-                        border: Border.all(color: const Color(0xFFBFDBFE)),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(context.t('success.bankTitle'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 6),
-                        Text(context.t('success.bankIntro'), style: const TextStyle(color: Brand.grey)),
-                        const SizedBox(height: 10),
-                        SelectableText(details, style: const TextStyle(fontWeight: FontWeight.w600)),
-                      ]),
-                    );
-                  },
-                ),
-              const SizedBox(height: 24),
-              FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.t('success.continue'))),
-            ]),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.check_circle, color: Colors.green, size: 88),
+                const SizedBox(height: 16),
+                Text(context.t('success.title'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Text(context.t('success.text', {'id': orderId}), textAlign: TextAlign.center),
+                if (bankTransfer)
+                  FutureBuilder<BankInfo?>(
+                    future: context.read<AppState>().bankInfo(),
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState != ConnectionState.done) return const SizedBox(height: 20);
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 20),
+                        child: BankDetailsCard(bank: snapshot.data, orderId: orderId),
+                      );
+                    },
+                  ),
+                const SizedBox(height: 24),
+                FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.t('success.continue'))),
+              ],
+            ),
           ),
         ),
       ),

@@ -208,4 +208,20 @@ void main() {
     expect(w.entries.last.reason, 'Welcome bonus');
     expect(WalletInfo.fromJson({}).entries, isEmpty);
   });
+
+  test('reads the bank account with a copyable IBAN', () {
+    final b = BankInfo.fromJson({
+      'bank_name': 'Saudi National Bank',
+      'account_name': 'HarbourEdge Co.',
+      'iban': 'SA0380000000608010167519',
+      'iban_display': 'SA03 8000 0000 6080 1016 7519',
+      'details': 'IBAN: SA03 8000 0000 6080 1016 7519',
+      'whatsapp': '966572630756',
+    });
+    expect(b.hasIban, isTrue);
+    expect(b.isEmpty, isFalse);
+    expect(b.ibanDisplay, 'SA03 8000 0000 6080 1016 7519');
+    expect(BankInfo.fromJson({'details': null}).isEmpty, isTrue);
+    expect(BankInfo.fromJson({'details': 'SNB account 123'}).hasIban, isFalse);
+  });
 }

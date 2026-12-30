@@ -9,6 +9,6 @@ return [
         'title' => 'Wallet balance',
         'description' => 'Pay with your HarbourEdge store credit.',
         'active' => true,
-        'sort' => 0,
+        'sort' => 2,
     ],
 ];

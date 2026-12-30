@@ -337,9 +337,11 @@ class AppState extends ChangeNotifier {
   Future<void> saveOrderNote(String note) => api.post('/harbouredge/checkout/note', {'note': note.trim()});
 
   /// Bank details to show after a bank-transfer order (null until entered in the admin).
-  Future<String?> bankDetails() async {
+  /// The bank account for bank transfer, or null when the store has not set one.
+  Future<BankInfo?> bankInfo() async {
     final data = await api.get('/harbouredge/bank-details') as Map<String, dynamic>;
-    return (data['data'] as Map<String, dynamic>?)?['details'] as String?;
+    final info = BankInfo.fromJson((data['data'] as Map<String, dynamic>?) ?? const {});
+    return info.isEmpty ? null : info;
   }
 
   Future<String> placeOrder() async {

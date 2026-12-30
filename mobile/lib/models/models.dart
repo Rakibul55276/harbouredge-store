@@ -682,3 +682,38 @@ class WalletInfo {
     entries: ((j['transactions'] as List?) ?? const []).whereType<Map<String, dynamic>>().map(WalletEntry.fromJson).toList(),
   );
 }
+
+/// The bank account customers pay to by bank transfer, as entered in the admin.
+class BankInfo {
+  BankInfo({
+    required this.bankName,
+    required this.accountName,
+    required this.iban,
+    required this.ibanDisplay,
+    required this.instructions,
+    required this.details,
+    required this.whatsapp,
+  });
+
+  final String bankName;
+  final String accountName;
+  final String iban;
+  final String ibanDisplay;
+  final String instructions;
+  final String details;
+  final String whatsapp;
+
+  bool get hasIban => iban.isNotEmpty;
+
+  bool get isEmpty => iban.isEmpty && details.trim().isEmpty;
+
+  factory BankInfo.fromJson(Map<String, dynamic> j) => BankInfo(
+    bankName: _s(j['bank_name']),
+    accountName: _s(j['account_name']),
+    iban: _s(j['iban']),
+    ibanDisplay: _s(j['iban_display']).isNotEmpty ? _s(j['iban_display']) : _s(j['iban']),
+    instructions: _s(j['instructions']),
+    details: _s(j['details']),
+    whatsapp: _s(j['whatsapp']),
+  );
+}

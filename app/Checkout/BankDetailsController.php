@@ -5,20 +5,24 @@ namespace App\Checkout;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Gives the app the bank details customers pay to when they choose bank transfer.
+ * Gives the app the bank account customers pay to when they choose bank transfer.
  */
 class BankDetailsController
 {
     /**
-     * The bank details entered in the admin, or null when none are set.
+     * Create a new controller instance.
+     */
+    public function __construct(protected BankDetails $bankDetails) {}
+
+    /**
+     * The bank details entered in the admin; details is null when none are set.
      */
     public function __invoke(): JsonResponse
     {
-        $details = trim((string) core()->getConfigData('sales.payment_methods.moneytransfer.mailing_address'));
+        $bank = $this->bankDetails->get();
 
-        return response()->json(['data' => [
-            'details' => $details !== '' ? $details : null,
+        return response()->json(['data' => array_merge($bank ?? ['details' => null], [
             'title' => trans('shop::app.harbouredge.bank-transfer.title'),
-        ]]);
+        ])]);
     }
 }

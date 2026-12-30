@@ -7,11 +7,19 @@ use Illuminate\Support\ServiceProvider;
 use Webkul\Theme\ViewRenderEventManager;
 
 /**
- * Checkout extras for customers: sale savings in the cart, an optional order note, and turning a guest
- * order into an account.
+ * Checkout extras for customers: sale savings in the cart, an optional order note, the bank account and
+ * wallet balance at the payment step, and turning a guest order into an account.
  */
 class CheckoutExtrasServiceProvider extends ServiceProvider
 {
+    /**
+     * Register services.
+     */
+    public function register(): void
+    {
+        $this->mergeConfigFrom(__DIR__.'/config/system.php', 'core');
+    }
+
     /**
      * Bootstrap services.
      */
@@ -29,6 +37,8 @@ class CheckoutExtrasServiceProvider extends ServiceProvider
 
         Event::listen('bagisto.shop.checkout.onepage.payment_methods.after', function (ViewRenderEventManager $viewRenderEventManager) {
             $viewRenderEventManager->addTemplate('harbouredge.engage.order-note-field');
+
+            $viewRenderEventManager->addTemplate('harbouredge.engage.payment-helpers');
         });
 
         Event::listen('checkout.order.save.after', fn ($order) => app(OrderNotes::class)->attachToOrder($order));

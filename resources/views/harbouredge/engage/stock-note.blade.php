@@ -3,7 +3,9 @@
 
     $threshold = (int) config('harbouredge.low_stock_threshold');
 
-    $quantity = $typeInstance->isStockable() ? (int) $typeInstance->totalQuantity() : 0;
+    $quantity = $product->type === 'configurable'
+        ? (int) $product->variants->sum(fn ($variant) => (int) $variant->totalQuantity())
+        : ($typeInstance->isStockable() ? (int) $typeInstance->totalQuantity() : 0);
 @endphp
 
 @if ($threshold > 0 && $quantity > 0 && $quantity <= $threshold)

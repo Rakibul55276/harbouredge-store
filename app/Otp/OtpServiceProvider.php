@@ -30,7 +30,7 @@ class OtpServiceProvider extends ServiceProvider
 
         Event::listen('customer.registration.after', [RegistrationGate::class, 'saved']);
 
-        Event::listen('bagisto.shop.customers.signup_form.email.after', function (ViewRenderEventManager $viewRenderEventManager) {
+        Event::listen('bagisto.shop.customers.signup_form_controls.before', function (ViewRenderEventManager $viewRenderEventManager) {
             $viewRenderEventManager->addTemplate('harbouredge.engage.signup-otp');
         });
     }

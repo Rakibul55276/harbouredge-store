@@ -28,6 +28,10 @@ class RegistrationGate
     {
         $request = request();
 
+        if (! $this->isSelfRegistration()) {
+            return;
+        }
+
         $rawPhone = (string) $request->input('phone', '');
 
         $phone = $this->otp->normalisePhone($rawPhone);
@@ -64,11 +68,27 @@ class RegistrationGate
      */
     public function saved(Customer $customer): void
     {
+        if (! $this->isSelfRegistration()) {
+            return;
+        }
+
         $phone = $this->otp->normalisePhone((string) request()->input('phone', ''));
 
         if ($phone && empty($customer->phone)) {
             $this->customerRepository->update(['phone' => $this->otp->localPhone($phone)], $customer->id);
         }
+    }
+
+    /**
+     * Whether a customer is creating their own account (the website form or the app), rather than
+     * a company admin adding a team member.
+     */
+    protected function isSelfRegistration(): bool
+    {
+        $request = request();
+
+        return $request->routeIs('shop.customers.register.store')
+            || ($request->isMethod('post') && $request->is('api/shop/customers'));
     }
 
     /**

@@ -26,8 +26,9 @@ return [
 
     'harbouredge' => [
         'delivery-location' => [
-            'title' => 'موقع التوصيل (من العميل)',
-            'open'  => 'فتح في خرائط Google',
+            'title'    => 'موقع التوصيل (من العميل)',
+            'open'     => 'فتح في خرائط Google',
+            'national' => 'العنوان الوطني',
         ],
         'offers' => [
             'menu'               => 'عروض التطبيق (إشعارات)',

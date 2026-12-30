@@ -27,6 +27,76 @@
             </div>
 
             <div
+                v-if="savedLocations.length"
+                class="mb-4"
+            >
+                <p class="mb-2 text-sm font-medium text-zinc-700">@lang('shop::app.harbouredge.location.saved-title')</p>
+
+                <div class="flex flex-wrap gap-2">
+                    <button
+                        type="button"
+                        v-for="saved in savedLocations"
+                        :key="saved.id"
+                        class="flex items-center gap-1.5 rounded-full border border-zinc-300 px-3 py-1.5 text-sm hover:border-navyBlue"
+                        @click="useSavedLocation(saved)"
+                    >
+                        <span class="icon-location text-base"></span>
+
+                        <span v-text="saved.label"></span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="mb-4 rounded-xl border border-zinc-200 px-4 py-3">
+                <p class="mb-2 text-sm font-medium text-zinc-700">@lang('shop::app.harbouredge.location.national')</p>
+
+                <div class="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
+                    <div class="flex gap-2">
+                        <input
+                            type="text"
+                            v-model="national.short_address"
+                            maxlength="8"
+                            class="w-full rounded-lg border px-3 py-2.5 text-sm uppercase"
+                            placeholder="@lang('shop::app.harbouredge.location.short-hint')"
+                            aria-label="@lang('shop::app.harbouredge.location.short')"
+                            @change="saveNational"
+                        >
+
+                        <button
+                            type="button"
+                            class="secondary-button px-3 py-2 text-sm"
+                            :disabled="findingShort"
+                            @click="findShortAddress"
+                        >
+                            @lang('shop::app.harbouredge.location.find')
+                        </button>
+                    </div>
+
+                    <input
+                        type="text"
+                        v-model="national.building_number"
+                        inputmode="numeric"
+                        maxlength="4"
+                        class="w-full rounded-lg border px-3 py-2.5 text-sm"
+                        placeholder="@lang('shop::app.harbouredge.location.building')"
+                        aria-label="@lang('shop::app.harbouredge.location.building')"
+                        @change="saveNational"
+                    >
+
+                    <input
+                        type="text"
+                        v-model="national.additional_number"
+                        inputmode="numeric"
+                        maxlength="4"
+                        class="w-full rounded-lg border px-3 py-2.5 text-sm"
+                        placeholder="@lang('shop::app.harbouredge.location.additional')"
+                        aria-label="@lang('shop::app.harbouredge.location.additional')"
+                        @change="saveNational"
+                    >
+                </div>
+            </div>
+
+            <div
                 v-if="mapOpen"
                 style="position: fixed; inset: 0; z-index: 10000; background: rgba(15, 27, 45, 0.6); display: flex; align-items: center; justify-content: center; padding: 16px;"
             >
@@ -467,6 +537,12 @@
 
                     gpsAccuracy: 0,
 
+                    national: { short_address: '', building_number: '', additional_number: '' },
+
+                    findingShort: false,
+
+                    savedLocations: [],
+
                     mapsKey: @json(trim((string) core()->getConfigData('sales.checkout.harbouredge_maps.browser_key'))),
                 }
             },
@@ -490,6 +566,12 @@
                 this.getCountries();
 
                 this.getStates();
+
+                @auth('customer')
+                    this.$axios.get("{{ route('harbouredge.checkout.saved-locations') }}")
+                        .then(response => this.savedLocations = response.data.data || [])
+                        .catch(() => {});
+                @endauth
             },
 
             methods: {
@@ -658,6 +740,87 @@
                         .catch(error => {
                             this.showLocationMessage(error.response?.data?.message || "@lang('shop::app.harbouredge.shipping.locate-failed')", true);
                         });
+                },
+
+                saveNational() {
+                    const national = Object.fromEntries(Object.entries(this.national).map(([key, value]) => [key, String(value || '').trim()]));
+
+                    return this.$axios.post("{{ route('harbouredge.checkout.location') }}", national).catch(() => {});
+                },
+
+                findShortAddress() {
+                    const short = String(this.national.short_address || '').replace(/\s+/g, '').toUpperCase();
+
+                    if (! /^[A-Z]{4}[0-9]{4}$/.test(short)) {
+                        this.showLocationMessage(@json(trans('shop::app.harbouredge.location.bad-short')), true);
+
+                        return;
+                    }
+
+                    this.national.short_address = short;
+
+                    this.findingShort = true;
+
+                    this.$axios.get("{{ route('harbouredge.location.national') }}", { params: { short } })
+                        .then(response => {
+                            const found = response.data.data || {};
+
+                            if (! response.data.lookup) {
+                                this.saveNational();
+
+                                this.showLocationMessage(@json(trans('shop::app.harbouredge.location.short-saved')), false);
+
+                                return;
+                            }
+
+                            this.national.building_number = found.building_number || this.national.building_number;
+
+                            this.national.additional_number = found.additional_number || this.national.additional_number;
+
+                            this.saveNational();
+
+                            if (found.lat && found.lng) {
+                                this.$axios.post("{{ route('harbouredge.checkout.location') }}", { lat: found.lat, lng: found.lng, confirmed: false }).catch(() => {});
+                            }
+
+                            this.fillFromLocation({
+                                state: null,
+                                city: found.city,
+                                postcode: found.postcode,
+                                street: [found.building_number, found.street].filter(Boolean).join(' '),
+                                district: found.district,
+                            }, true);
+
+                            if (found.lat && found.lng) {
+                                this.$axios.get("{{ route('harbouredge.location.reverse') }}", { params: { lat: found.lat, lng: found.lng } })
+                                    .then(reverse => reverse.data.state && this.fillFromLocation({ state: reverse.data.state }, false))
+                                    .catch(() => {});
+                            }
+
+                            this.showLocationMessage(@json(trans('shop::app.harbouredge.location.short-found')), false);
+                        })
+                        .catch(error => {
+                            this.showLocationMessage(error.response?.data?.message || @json(trans('shop::app.harbouredge.location.short-not-found')), true);
+                        })
+                        .finally(() => this.findingShort = false);
+                },
+
+                useSavedLocation(saved) {
+                    this.national = {
+                        short_address: saved.short_address || '',
+                        building_number: saved.building_number || '',
+                        additional_number: saved.additional_number || '',
+                    };
+
+                    this.saveNational();
+
+                    if (saved.lat && saved.lng) {
+                        this.$axios.post("{{ route('harbouredge.checkout.location') }}", { lat: saved.lat, lng: saved.lng, confirmed: saved.confirmed }).catch(() => {});
+                    }
+
+                    this.fillFromLocation({ state: saved.state, city: saved.city, postcode: saved.postcode, street: saved.street }, true);
+
+                    this.showLocationMessage(@json(trans('shop::app.harbouredge.location.saved-used')), false);
                 },
 
                 fillFromLocation(location, overwrite = false) {

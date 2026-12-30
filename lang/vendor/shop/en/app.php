@@ -3,6 +3,18 @@
 return [
     'harbouredge' => [
         'location' => [
+            'national'        => 'Saudi National Address (optional)',
+            'short'           => 'Short address',
+            'short-hint'      => 'e.g. RRRD2929',
+            'building'        => 'Building no.',
+            'additional'      => 'Additional no.',
+            'find'            => 'Find',
+            'bad-short'       => 'A short address is 4 letters and 4 numbers, like RRRD2929.',
+            'short-not-found' => 'We could not find this short address. Please check it or type the address.',
+            'short-found'     => 'Address found from your National Address. Please check it below.',
+            'short-saved'     => 'National Address saved with your order.',
+            'saved-title'     => 'Your saved locations',
+            'saved-used'      => 'Saved location used. Please check the address below.',
             'title'      => 'Confirm your delivery location',
             'drag'       => 'Move the map so the pin is exactly on your door or building entrance.',
             'accuracy'   => 'GPS accuracy: about :meters m',

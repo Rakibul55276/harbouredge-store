@@ -387,6 +387,31 @@ class AppState extends ChangeNotifier {
     return data is Map<String, dynamic> ? data : <String, dynamic>{};
   }
 
+  /// Saves the Saudi National Address (short address, building and additional numbers) against the cart.
+  Future<void> saveNationalAddress({String? shortAddress, String? building, String? additional}) => api.post(
+    '/harbouredge/checkout/location',
+    {'short_address': shortAddress ?? '', 'building_number': building ?? '', 'additional_number': additional ?? ''},
+  );
+
+  /// Looks up a short address (e.g. RRRD2929). Returns the address, or {} when the store has no lookup set up.
+  Future<Map<String, dynamic>> lookUpShortAddress(String shortAddress) async {
+    final data = await api.get('/harbouredge/location/national', query: {'short': shortAddress, 'locale': locale});
+    if (data is Map && data['lookup'] == true && data['data'] is Map) return Map<String, dynamic>.from(data['data'] as Map);
+    return {};
+  }
+
+  /// The signed-in customer's saved delivery locations, newest first.
+  Future<List<Map<String, dynamic>>> savedLocations() async {
+    if (!signedIn) return const [];
+    try {
+      final data = await api.get('/harbouredge/saved-locations');
+      final list = data is Map ? data['data'] : null;
+      return (list is List ? list : const []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
   /// Saves the exact delivery spot against the cart; it is copied onto the order when placed.
   Future<void> saveDeliverySpot(double lat, double lng, {double? accuracy, bool confirmed = false}) =>
       api.post('/harbouredge/checkout/location', {'lat': lat, 'lng': lng, 'accuracy': accuracy?.round(), 'confirmed': confirmed});

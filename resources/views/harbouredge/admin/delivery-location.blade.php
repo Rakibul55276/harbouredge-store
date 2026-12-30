@@ -9,17 +9,29 @@
                 @lang('admin::app.harbouredge.delivery-location.title')
             </p>
 
-            <p
-                class="mt-1 text-sm text-gray-600 dark:text-gray-300"
-                v-pre
-            >
-                {{ $deliveryLocation['lat'] }}, {{ $deliveryLocation['lng'] }}
-                @if ($deliveryLocation['detail'])
-                    · {{ $deliveryLocation['detail'] }}
-                @endif
-            </p>
+            @if ($deliveryLocation['lat'] !== null)
+                <p
+                    class="mt-1 text-sm text-gray-600 dark:text-gray-300"
+                    v-pre
+                >
+                    {{ $deliveryLocation['lat'] }}, {{ $deliveryLocation['lng'] }}
+                    @if ($deliveryLocation['detail'])
+                        · {{ $deliveryLocation['detail'] }}
+                    @endif
+                </p>
+            @endif
+
+            @if ($deliveryLocation['national'])
+                <p
+                    class="mt-1 text-sm text-gray-600 dark:text-gray-300"
+                    v-pre
+                >
+                    @lang('admin::app.harbouredge.delivery-location.national'): {{ $deliveryLocation['national'] }}
+                </p>
+            @endif
         </div>
 
+        @if ($deliveryLocation['maps_url'])
         <a
             href="{{ $deliveryLocation['maps_url'] }}"
             target="_blank"
@@ -28,5 +40,6 @@
         >
             @lang('admin::app.harbouredge.delivery-location.open')
         </a>
+        @endif
     </div>
 @endif

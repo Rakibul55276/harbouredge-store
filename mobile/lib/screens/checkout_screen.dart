@@ -49,6 +49,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   /// Rebuilds the region and city fields after GPS fills them in.
   int _fillTick = 0;
+  final _shortAddress = TextEditingController();
+  final _building = TextEditingController();
+  final _additional = TextEditingController();
+  bool _findingShort = false;
+  List<Map<String, dynamic>> _saved = const [];
   bool _locating = false;
   String? _locNote;
   bool _locError = false;
@@ -74,6 +79,92 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       _email.text = customer.email;
       _phone.text = customer.phone ?? '';
     }
+    context.read<AppState>().savedLocations().then((list) {
+      if (mounted) setState(() => _saved = list);
+    });
+  }
+
+  void _fillAddress(Map<String, dynamic> place, {String? street}) {
+    setState(() {
+      final line = street ?? [place['street'], place['district']].where((v) => v != null && '$v'.isNotEmpty).join(', ');
+      if (line.isNotEmpty) _street.text = line;
+      if (saudiRegions.any((r) => r.code == place['state'])) _region = place['state'] as String;
+      if ('${place['city'] ?? ''}'.isNotEmpty) _city.text = '${place['city']}';
+      if ('${place['postcode'] ?? ''}'.isNotEmpty) _postcode.text = '${place['postcode']}';
+      _fillTick++;
+    });
+  }
+
+  void _showLocNote(String message, {bool error = false}) {
+    if (!mounted) return;
+    setState(() {
+      _locError = error;
+      _locNote = message;
+    });
+  }
+
+  Future<void> _saveNational() => context
+      .read<AppState>()
+      .saveNationalAddress(
+        shortAddress: _shortAddress.text.trim(),
+        building: _building.text.trim(),
+        additional: _additional.text.trim(),
+      )
+      .catchError((_) {});
+
+  Future<void> _findShort() async {
+    final app = context.read<AppState>();
+    final short = _shortAddress.text.replaceAll(RegExp(r'\s+'), '').toUpperCase();
+    if (!RegExp(r'^[A-Z]{4}\d{4}$').hasMatch(short)) {
+      _showLocNote(context.tr('na.bad'), error: true);
+      return;
+    }
+    _shortAddress.text = short;
+    setState(() => _findingShort = true);
+    try {
+      final found = await app.lookUpShortAddress(short);
+      if (found.isEmpty) {
+        await _saveNational();
+        _showLocNote(context.tr('na.saved'));
+        return;
+      }
+      if ('${found['building_number'] ?? ''}'.isNotEmpty) _building.text = '${found['building_number']}';
+      if ('${found['additional_number'] ?? ''}'.isNotEmpty) _additional.text = '${found['additional_number']}';
+      await _saveNational();
+      Map<String, dynamic> region = const {};
+      final lat = (found['lat'] as num?)?.toDouble();
+      final lng = (found['lng'] as num?)?.toDouble();
+      if (lat != null && lng != null) {
+        await app.saveDeliverySpot(lat, lng).catchError((_) {});
+        region = await app.reverseGeocode(lat, lng).catchError((_) => <String, dynamic>{});
+      }
+      final buildingStreet = [found['building_number'], found['street']].where((v) => v != null && '$v'.isNotEmpty).join(' ');
+      _fillAddress({
+        ...found,
+        'state': region['state'],
+      }, street: [buildingStreet, found['district']].where((v) => v != null && '$v'.isNotEmpty).join(', '));
+      _showLocNote(context.tr('na.found'));
+    } on ApiException catch (e) {
+      _showLocNote(e.message, error: true);
+    } catch (_) {
+      _showLocNote(context.tr('na.notFound'), error: true);
+    } finally {
+      if (mounted) setState(() => _findingShort = false);
+    }
+  }
+
+  Future<void> _useSaved(Map<String, dynamic> saved) async {
+    final app = context.read<AppState>();
+    _shortAddress.text = '${saved['short_address'] ?? ''}';
+    _building.text = '${saved['building_number'] ?? ''}';
+    _additional.text = '${saved['additional_number'] ?? ''}';
+    _fillAddress(saved, street: '${saved['street'] ?? ''}');
+    _showLocNote(context.tr('na.savedUsed'));
+    await _saveNational();
+    final lat = (saved['lat'] as num?)?.toDouble();
+    final lng = (saved['lng'] as num?)?.toDouble();
+    if (lat != null && lng != null)
+      await app.saveDeliverySpot(lat, lng, confirmed: saved['confirmed'] == true).catchError((_) {});
   }
 
   Future<void> _run(Future<void> Function() action) async {
@@ -99,18 +190,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       await app.saveDeliverySpot(spot.lat, spot.lng, accuracy: spot.accuracy, confirmed: spot.confirmed).catchError((_) {});
       final place = await app.reverseGeocode(spot.lat, spot.lng);
       if (!mounted) return;
-      final street = [place['street'], place['district']].where((v) => v != null && '$v'.isNotEmpty).join(', ');
-      setState(() {
-        if (street.isNotEmpty) _street.text = street;
-        if (saudiRegions.any((r) => r.code == place['state'])) _region = place['state'] as String;
-        if ((place['city'] ?? '').toString().isNotEmpty) _city.text = '${place['city']}';
-        if ((place['postcode'] ?? '').toString().isNotEmpty) _postcode.text = '${place['postcode']}';
-        _fillTick++;
-        _locError = false;
-        _locNote = spot.confirmed
-            ? context.tr('loc.saved')
-            : context.tr('loc.savedGps', {'m': '${(spot.accuracy ?? 0).round()}'});
-      });
+      _fillAddress(place);
+      _showLocNote(
+        spot.confirmed ? context.tr('loc.saved') : context.tr('loc.savedGps', {'m': '${(spot.accuracy ?? 0).round()}'}),
+      );
     } on LocationProblem catch (e) {
       _locationFailed(context.tr(e.key));
     } on ApiException catch (e) {
@@ -134,6 +217,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     if (!_form.currentState!.validate()) return;
     final app = context.read<AppState>();
     await _run(() async {
+      if ([_shortAddress, _building, _additional].any((c) => c.text.trim().isNotEmpty)) await _saveNational();
       await app.saveAddress({
         'billingFirstName': _first.text.trim(),
         'billingLastName': _last.text.trim(),
@@ -273,6 +357,23 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 : const Icon(Icons.my_location_rounded),
                             label: Text(context.t(_locating ? 'loc.locating' : 'loc.use')),
                           ),
+                          if (_saved.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Text(context.t('na.savedTitle'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                            const SizedBox(height: 4),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                for (final saved in _saved)
+                                  ActionChip(
+                                    avatar: const Icon(Icons.place_rounded, size: 18, color: Brand.navy),
+                                    label: Text('${saved['label'] ?? ''}', overflow: TextOverflow.ellipsis),
+                                    onPressed: () => _useSaved(saved),
+                                  ),
+                              ],
+                            ),
+                          ],
                           if (_locNote != null)
                             Padding(
                               padding: const EdgeInsets.only(top: 6),
@@ -285,6 +386,46 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       ),
                     ),
                     _field(_street, 'checkout.street', validator: _required),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(context.t('na.title'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                      ),
+                    ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: TextFormField(
+                              controller: _shortAddress,
+                              textCapitalization: TextCapitalization.characters,
+                              maxLength: 8,
+                              decoration: InputDecoration(
+                                labelText: context.t('na.short'),
+                                hintText: 'RRRD2929',
+                                counterText: '',
+                              ),
+                              onFieldSubmitted: (_) => _findShort(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: OutlinedButton(onPressed: _findingShort ? null : _findShort, child: Text(context.t('na.find'))),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        Expanded(child: _field(_building, 'na.building', keyboard: TextInputType.number)),
+                        const SizedBox(width: 8),
+                        Expanded(child: _field(_additional, 'na.additional', keyboard: TextInputType.number)),
+                      ],
+                    ),
                     Padding(
                       padding: const EdgeInsets.only(bottom: 10),
                       child: DropdownButtonFormField<String>(

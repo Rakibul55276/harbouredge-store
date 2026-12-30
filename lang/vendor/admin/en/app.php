@@ -26,8 +26,9 @@ return [
 
     'harbouredge' => [
         'delivery-location' => [
-            'title' => 'Delivery location (from the customer)',
-            'open'  => 'Open in Google Maps',
+            'title'    => 'Delivery location (from the customer)',
+            'open'     => 'Open in Google Maps',
+            'national' => 'National Address',
         ],
         'offers' => [
             'menu'               => 'App offers (push)',

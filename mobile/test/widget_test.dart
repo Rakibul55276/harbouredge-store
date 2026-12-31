@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harbouredge_app/models/models.dart';
-import 'package:harbouredge_app/screens/checkout_screen.dart';
+import 'package:harbouredge_app/screens/address_book.dart';
 
 void main() {
   test('Saudi phone numbers are normalised like the server does', () {

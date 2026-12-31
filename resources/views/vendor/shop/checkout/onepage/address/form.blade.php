@@ -26,27 +26,6 @@
                 ></span>
             </div>
 
-            <div
-                v-if="savedLocations.length"
-                class="mb-4"
-            >
-                <p class="mb-2 text-sm font-medium text-zinc-700">@lang('shop::app.harbouredge.location.saved-title')</p>
-
-                <div class="flex flex-wrap gap-2">
-                    <button
-                        type="button"
-                        v-for="saved in savedLocations"
-                        :key="saved.id"
-                        class="flex items-center gap-1.5 rounded-full border border-zinc-300 px-3 py-1.5 text-sm hover:border-navyBlue"
-                        @click="useSavedLocation(saved)"
-                    >
-                        <span class="icon-location text-base"></span>
-
-                        <span v-text="saved.label"></span>
-                    </button>
-                </div>
-            </div>
-
             <div class="mb-4 rounded-xl border border-zinc-200 px-4 py-3">
                 <p class="mb-2 text-sm font-medium text-zinc-700">@lang('shop::app.harbouredge.location.national')</p>
 
@@ -537,11 +516,9 @@
 
                     gpsAccuracy: 0,
 
-                    national: { short_address: '', building_number: '', additional_number: '' },
+                    national: this.savedNational(),
 
                     findingShort: false,
-
-                    savedLocations: [],
 
                     mapsKey: @json(trim((string) core()->getConfigData('sales.checkout.harbouredge_maps.browser_key'))),
                 }
@@ -566,12 +543,6 @@
                 this.getCountries();
 
                 this.getStates();
-
-                @auth('customer')
-                    this.$axios.get("{{ route('harbouredge.checkout.saved-locations') }}")
-                        .then(response => this.savedLocations = response.data.data || [])
-                        .catch(() => {});
-                @endauth
             },
 
             methods: {
@@ -805,22 +776,22 @@
                         .finally(() => this.findingShort = false);
                 },
 
-                useSavedLocation(saved) {
-                    this.national = {
-                        short_address: saved.short_address || '',
-                        building_number: saved.building_number || '',
-                        additional_number: saved.additional_number || '',
-                    };
+                savedNational() {
+                    let additional = this.address?.additional;
 
-                    this.saveNational();
-
-                    if (saved.lat && saved.lng) {
-                        this.$axios.post("{{ route('harbouredge.checkout.location') }}", { lat: saved.lat, lng: saved.lng, confirmed: saved.confirmed }).catch(() => {});
+                    try {
+                        additional = typeof additional === 'string' ? JSON.parse(additional) : additional;
+                    } catch (error) {
+                        additional = null;
                     }
 
-                    this.fillFromLocation({ state: saved.state, city: saved.city, postcode: saved.postcode, street: saved.street }, true);
+                    const details = additional?.harbouredge || {};
 
-                    this.showLocationMessage(@json(trans('shop::app.harbouredge.location.saved-used')), false);
+                    return {
+                        short_address: details.short_address || '',
+                        building_number: details.building_number || '',
+                        additional_number: details.additional_number || '',
+                    };
                 },
 
                 fillFromLocation(location, overwrite = false) {

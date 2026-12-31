@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\RequireStorefrontKey;
+use App\Location\AddressBookController;
 use App\Location\DeliveryLocationController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,4 +23,24 @@ Route::middleware([RequireStorefrontKey::class, 'throttle:60,1,he-location-api']
 
     Route::get('api/harbouredge/saved-locations', [DeliveryLocationController::class, 'savedApi'])
         ->name('harbouredge.api.saved-locations');
+});
+
+Route::middleware([RequireStorefrontKey::class, 'throttle:60,1,he-address-book'])->group(function () {
+    Route::get('api/harbouredge/addresses', [AddressBookController::class, 'index'])
+        ->name('harbouredge.api.addresses.index');
+
+    Route::post('api/harbouredge/addresses', [AddressBookController::class, 'store'])
+        ->name('harbouredge.api.addresses.store');
+
+    Route::put('api/harbouredge/addresses/{id}', [AddressBookController::class, 'update'])
+        ->whereNumber('id')
+        ->name('harbouredge.api.addresses.update');
+
+    Route::post('api/harbouredge/addresses/{id}/default', [AddressBookController::class, 'makeDefault'])
+        ->whereNumber('id')
+        ->name('harbouredge.api.addresses.default');
+
+    Route::delete('api/harbouredge/addresses/{id}', [AddressBookController::class, 'destroy'])
+        ->whereNumber('id')
+        ->name('harbouredge.api.addresses.destroy');
 });

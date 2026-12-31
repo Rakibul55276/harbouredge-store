@@ -2,6 +2,21 @@
 
 return [
     'harbouredge' => [
+        'address-book' => [
+            'title'           => 'Delivery address',
+            'saved'           => 'Saved addresses',
+            'home'            => 'Home',
+            'office'          => 'Office',
+            'other'           => 'Other',
+            'label'           => 'Save this address as',
+            'label-name'      => 'Name for this place',
+            'label-name-hint' => 'e.g. Warehouse, Site 2',
+            'default'         => 'Default',
+            'deliver-here'    => 'Deliver here',
+            'full'            => 'You can keep up to :count addresses. Delete one to add another.',
+            'sign-in'         => 'Sign in to use your saved addresses.',
+            'not-found'       => 'This address was not found.',
+        ],
         'location' => [
             'national'        => 'Saudi National Address (optional)',
             'short'           => 'Short address',

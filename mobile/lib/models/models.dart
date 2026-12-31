@@ -135,7 +135,10 @@ class Product {
           .map(ProductOption.fromJson)
           .where((o) => o.choices.isNotEmpty)
           .toList(),
-      variants: ((j['variants'] as List?) ?? const []).whereType<Map<String, dynamic>>().map(ProductVariant.fromJson).toList(),
+      variants: ((j['variants'] as List?) ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(ProductVariant.fromJson)
+          .toList(),
     );
   }
 }
@@ -155,7 +158,10 @@ class ProductOption {
     id: _i(j['id']),
     code: _s(j['code']),
     label: _s(j['label']).isEmpty ? _s(j['code']) : _s(j['label']),
-    choices: ((j['options'] as List?) ?? const []).whereType<Map<String, dynamic>>().map(OptionChoice.fromJson).toList(),
+    choices: ((j['options'] as List?) ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(OptionChoice.fromJson)
+        .toList(),
   );
 }
 
@@ -450,7 +456,8 @@ class OrderDetail {
   final String? note;
 
   factory OrderDetail.fromJson(Map<String, dynamic> j) {
-    List<Map<String, dynamic>> list(String key) => ((j[key] as List?) ?? const []).whereType<Map<String, dynamic>>().toList();
+    List<Map<String, dynamic>> list(String key) =>
+        ((j[key] as List?) ?? const []).whereType<Map<String, dynamic>>().toList();
     return OrderDetail(
       incrementId: _s(j['increment_id']),
       status: _s(j['status']),
@@ -495,8 +502,11 @@ class OrderShipment {
   final String? trackNumber;
   final String? date;
 
-  factory OrderShipment.fromJson(Map<String, dynamic> j) =>
-      OrderShipment(carrier: j['carrier'] as String?, trackNumber: j['track_number'] as String?, date: j['date'] as String?);
+  factory OrderShipment.fromJson(Map<String, dynamic> j) => OrderShipment(
+    carrier: j['carrier'] as String?,
+    trackNumber: j['track_number'] as String?,
+    date: j['date'] as String?,
+  );
 }
 
 class Quote {
@@ -668,7 +678,12 @@ class WalletEntry {
 
 /// The customer's store credit balance and history.
 class WalletInfo {
-  WalletInfo({required this.balance, required this.formattedBalance, required this.paymentEnabled, required this.entries});
+  WalletInfo({
+    required this.balance,
+    required this.formattedBalance,
+    required this.paymentEnabled,
+    required this.entries,
+  });
 
   final double balance;
   final String formattedBalance;
@@ -679,7 +694,10 @@ class WalletInfo {
     balance: (j['balance'] as num?)?.toDouble() ?? 0,
     formattedBalance: _s(j['formatted_balance']),
     paymentEnabled: j['payment_enabled'] == true,
-    entries: ((j['transactions'] as List?) ?? const []).whereType<Map<String, dynamic>>().map(WalletEntry.fromJson).toList(),
+    entries: ((j['transactions'] as List?) ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(WalletEntry.fromJson)
+        .toList(),
   );
 }
 
@@ -716,4 +734,119 @@ class BankInfo {
     details: _s(j['details']),
     whatsapp: _s(j['whatsapp']),
   );
+}
+
+/// A delivery address the customer keeps (Home, Office or a place they name), with its map spot and
+/// Saudi National Address. Signed-in customers keep these on the store; guests keep them on the phone.
+class SavedAddress {
+  const SavedAddress({
+    this.id = 0,
+    this.label = 'home',
+    this.labelName = '',
+    required this.firstName,
+    required this.lastName,
+    required this.email,
+    this.company = '',
+    required this.street,
+    required this.state,
+    required this.city,
+    required this.postcode,
+    required this.phone,
+    this.isDefault = false,
+    this.lat,
+    this.lng,
+    this.accuracy,
+    this.confirmed = false,
+    this.shortAddress = '',
+    this.building = '',
+    this.additional = '',
+  });
+
+  /// 0 for an address not saved yet.
+  final int id;
+
+  /// home, office or other.
+  final String label;
+
+  /// The customer's own name for an "other" place, e.g. Site 2.
+  final String labelName;
+  final String firstName;
+  final String lastName;
+  final String email;
+  final String company;
+  final String street;
+
+  /// Region code, as in [saudiRegions].
+  final String state;
+  final String city;
+  final String postcode;
+  final String phone;
+  final bool isDefault;
+  final double? lat;
+  final double? lng;
+  final double? accuracy;
+  final bool confirmed;
+  final String shortAddress;
+  final String building;
+  final String additional;
+
+  bool get hasSpot => lat != null && lng != null;
+
+  String get fullName => '$firstName $lastName'.trim();
+
+  /// One line for cards: street, city and postcode.
+  String get summary => [street, city, postcode].where((v) => v.trim().isNotEmpty).join(', ');
+
+  factory SavedAddress.fromJson(Map<String, dynamic> j) {
+    double? dn(dynamic v) => v == null ? null : (v is num ? v.toDouble() : double.tryParse('$v'));
+    final label = _s(j['label']);
+    return SavedAddress(
+      id: _i(j['id']),
+      label: const ['home', 'office', 'other'].contains(label) ? label : 'other',
+      labelName: _s(j['label_name']),
+      firstName: _s(j['first_name']),
+      lastName: _s(j['last_name']),
+      email: _s(j['email']),
+      company: _s(j['company_name']),
+      street: _s(j['street']),
+      state: _s(j['state']),
+      city: _s(j['city']),
+      postcode: _s(j['postcode']),
+      phone: _s(j['phone']),
+      isDefault: j['default'] == true,
+      lat: dn(j['lat']),
+      lng: dn(j['lng']),
+      accuracy: dn(j['accuracy']),
+      confirmed: j['confirmed'] == true,
+      shortAddress: _s(j['short_address']),
+      building: _s(j['building_number']),
+      additional: _s(j['additional_number']),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'label': label,
+    'label_name': labelName,
+    'first_name': firstName,
+    'last_name': lastName,
+    'email': email,
+    'company_name': company,
+    'street': street,
+    'state': state,
+    'city': city,
+    'postcode': postcode,
+    'phone': phone,
+    'default': isDefault,
+    'lat': lat,
+    'lng': lng,
+    'accuracy': accuracy?.round(),
+    'confirmed': confirmed,
+    'short_address': shortAddress,
+    'building_number': building,
+    'additional_number': additional,
+  };
+
+  SavedAddress copyWith({int? id, bool? isDefault}) =>
+      SavedAddress.fromJson({...toJson(), 'id': id ?? this.id, 'default': isDefault ?? this.isDefault});
 }

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart' hide Category;
@@ -157,7 +158,9 @@ class AppState extends ChangeNotifier {
 
   /// Saved products, fetched fresh so prices are current (unavailable ones are skipped).
   Future<List<Product>> favouriteProducts() async {
-    final results = await Future.wait(favourites.map((id) => product(id).then<Product?>((p) => p).catchError((_) => null)));
+    final results = await Future.wait(
+      favourites.map((id) => product(id).then<Product?>((p) => p).catchError((_) => null)),
+    );
     return results.whereType<Product>().toList();
   }
 
@@ -212,7 +215,8 @@ class AppState extends ChangeNotifier {
     query: {'query': query, 'category_id': categoryId, 'featured': featured ? 1 : null, 'page': page, 'per_page': 20},
   );
 
-  Future<Product> product(int id) async => Product.fromJson(await api.get('/shop/products/$id') as Map<String, dynamic>);
+  Future<Product> product(int id) async =>
+      Product.fromJson(await api.get('/shop/products/$id') as Map<String, dynamic>);
 
   /// Home banner photos managed in the store admin (Appearance > image carousel), in the current language.
   Future<List<HomeBanner>> homeBanners() async {
@@ -253,7 +257,8 @@ class AppState extends ChangeNotifier {
     for (var i = 0; i < missing.length; i += 60) {
       final ids = missing.sublist(i, i + 60 > missing.length ? missing.length : i + 60);
       try {
-        final data = await api.get('/harbouredge/products/extras', query: {'ids': ids.join(',')}) as Map<String, dynamic>;
+        final data =
+            await api.get('/harbouredge/products/extras', query: {'ids': ids.join(',')}) as Map<String, dynamic>;
         final map = (data['data'] as Map?) ?? const {};
         for (final id in ids) {
           final e = map['$id'];
@@ -278,16 +283,20 @@ class AppState extends ChangeNotifier {
   }
 
   /// Sends a review; it shows after the store approves it.
-  Future<void> submitReview({required int productId, required int rating, required String title, required String comment}) =>
-      api.post('/shop/reviews', {
-        'product_id': productId,
-        'productId': productId,
-        'rating': rating,
-        'title': title.trim(),
-        'comment': comment.trim(),
-        'name': [customer?.firstName, customer?.lastName].whereType<String>().where((e) => e.isNotEmpty).join(' '),
-        'email': ?customer?.email,
-      });
+  Future<void> submitReview({
+    required int productId,
+    required int rating,
+    required String title,
+    required String comment,
+  }) => api.post('/shop/reviews', {
+    'product_id': productId,
+    'productId': productId,
+    'rating': rating,
+    'title': title.trim(),
+    'comment': comment.trim(),
+    'name': [customer?.firstName, customer?.lastName].whereType<String>().where((e) => e.isNotEmpty).join(' '),
+    'email': ?customer?.email,
+  });
 
   // ---------------------------------------------------------------- cart
 
@@ -398,8 +407,112 @@ class AppState extends ChangeNotifier {
   /// Looks up a short address (e.g. RRRD2929). Returns the address, or {} when the store has no lookup set up.
   Future<Map<String, dynamic>> lookUpShortAddress(String shortAddress) async {
     final data = await api.get('/harbouredge/location/national', query: {'short': shortAddress, 'locale': locale});
-    if (data is Map && data['lookup'] == true && data['data'] is Map) return Map<String, dynamic>.from(data['data'] as Map);
+    if (data is Map && data['lookup'] == true && data['data'] is Map)
+      return Map<String, dynamic>.from(data['data'] as Map);
     return {};
+  }
+
+  // ---------------------------------------------------------------- address book
+
+  static const _addressesKey = 'guest_addresses';
+
+  /// Saved delivery addresses, the default first: on the store when signed in, on this phone for guests.
+  Future<List<SavedAddress>> addresses() async {
+    if (signedIn) {
+      final data = await api.get('/harbouredge/addresses');
+      final list = data is Map ? data['data'] : null;
+      return (list is List ? list : const []).whereType<Map<String, dynamic>>().map(SavedAddress.fromJson).toList();
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getStringList(_addressesKey) ?? const [];
+    final list = <SavedAddress>[];
+    for (final item in raw) {
+      try {
+        list.add(SavedAddress.fromJson(Map<String, dynamic>.from(jsonDecode(item) as Map)));
+      } catch (_) {}
+    }
+    list.sort((a, b) => (b.isDefault ? 1 : 0) - (a.isDefault ? 1 : 0));
+    return list;
+  }
+
+  /// Saves a new or changed address and returns it as stored.
+  Future<SavedAddress> saveBookAddress(SavedAddress address) async {
+    if (signedIn) {
+      final data = address.id > 0
+          ? await api.put('/harbouredge/addresses/${address.id}', address.toJson())
+          : await api.post('/harbouredge/addresses', address.toJson());
+      return SavedAddress.fromJson(Map<String, dynamic>.from((data as Map)['data'] as Map));
+    }
+    final list = await addresses();
+    final first = list.isEmpty;
+    var saved = address.id > 0 ? address : address.copyWith(id: DateTime.now().millisecondsSinceEpoch);
+    if (first) saved = saved.copyWith(isDefault: true);
+    final updated = [
+      for (final a in list)
+        if (a.id != saved.id) saved.isDefault ? a.copyWith(isDefault: false) : a,
+      saved,
+    ];
+    await _storeGuestAddresses(updated);
+    return saved;
+  }
+
+  /// Makes an address the default one.
+  Future<void> setDefaultAddress(SavedAddress address) async {
+    if (signedIn) {
+      await api.post('/harbouredge/addresses/${address.id}/default');
+      return;
+    }
+    final list = await addresses();
+    await _storeGuestAddresses([for (final a in list) a.copyWith(isDefault: a.id == address.id)]);
+  }
+
+  /// Deletes an address; the newest one left becomes the default.
+  Future<void> deleteAddress(SavedAddress address) async {
+    if (signedIn) {
+      await api.delete('/harbouredge/addresses/${address.id}');
+      return;
+    }
+    final list = (await addresses()).where((a) => a.id != address.id).toList();
+    if (address.isDefault && list.isNotEmpty && !list.any((a) => a.isDefault)) {
+      list[list.length - 1] = list.last.copyWith(isDefault: true);
+    }
+    await _storeGuestAddresses(list);
+  }
+
+  Future<void> _storeGuestAddresses(List<SavedAddress> list) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_addressesKey, list.map((a) => jsonEncode(a.toJson())).toList());
+  }
+
+  /// Uses a saved address for this order: the cart's address, and its map spot and National Address.
+  Future<void> deliverTo(SavedAddress address) async {
+    await saveAddress({
+      'billingFirstName': address.firstName,
+      'billingLastName': address.lastName,
+      'billingEmail': address.email,
+      'billingCompanyName': address.company,
+      'billingAddress': address.street,
+      'billingCountry': 'SA',
+      'billingState': address.state,
+      'billingCity': address.city,
+      'billingPostcode': address.postcode,
+      'billingPhoneNumber': address.phone,
+      'useForShipping': true,
+    });
+    await api
+        .post('/harbouredge/checkout/location', {
+          'replace': true,
+          if (address.hasSpot) ...{
+            'lat': address.lat,
+            'lng': address.lng,
+            'accuracy': address.accuracy?.round(),
+            'confirmed': address.confirmed,
+          },
+          if (address.shortAddress.isNotEmpty) 'short_address': address.shortAddress,
+          if (address.building.isNotEmpty) 'building_number': address.building,
+          if (address.additional.isNotEmpty) 'additional_number': address.additional,
+        })
+        .catchError((_) => null);
   }
 
   /// The signed-in customer's saved delivery locations, newest first.
@@ -415,8 +528,10 @@ class AppState extends ChangeNotifier {
   }
 
   /// Saves the exact delivery spot against the cart; it is copied onto the order when placed.
-  Future<void> saveDeliverySpot(double lat, double lng, {double? accuracy, bool confirmed = false}) =>
-      api.post('/harbouredge/checkout/location', {'lat': lat, 'lng': lng, 'accuracy': accuracy?.round(), 'confirmed': confirmed});
+  Future<void> saveDeliverySpot(double lat, double lng, {double? accuracy, bool confirmed = false}) => api.post(
+    '/harbouredge/checkout/location',
+    {'lat': lat, 'lng': lng, 'accuracy': accuracy?.round(), 'confirmed': confirmed},
+  );
 
   /// Places an order for bank transfer or cash on delivery. Returns the order number.
   /// Optional note for the team, saved against the cart and copied onto the order when it is placed.
@@ -459,7 +574,8 @@ class AppState extends ChangeNotifier {
 
   Future<void> login(String email, String password) async {
     final guestCartId = cart?.id;
-    final data = await api.post('/shop/customer/login', {'email': email, 'password': password}, false) as Map<String, dynamic>;
+    final data =
+        await api.post('/shop/customer/login', {'email': email, 'password': password}, false) as Map<String, dynamic>;
     await _setCustomerToken(data['token'] as String?);
     if (guestCartId != null) {
       try {

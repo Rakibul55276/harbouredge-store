@@ -11,6 +11,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/whatsapp.dart';
+import 'address_book.dart';
 import 'catalog_screens.dart' show shellTab;
 
 class AccountScreen extends StatelessWidget {
@@ -80,7 +81,10 @@ class AccountScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Text(context.t('account.title'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
+                      Text(
+                        context.t('account.title'),
+                        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
+                      ),
                       const Spacer(),
                       _Pill(
                         icon: Icons.translate_rounded,
@@ -118,7 +122,10 @@ class AccountScreen extends StatelessWidget {
                       ],
                     )
                   else ...[
-                    Text(context.t('account.welcome'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+                    Text(
+                      context.t('account.welcome'),
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+                    ),
                     const SizedBox(height: 4),
                     Text(context.t('account.guest'), style: const TextStyle(color: Brand.navySoft)),
                     const SizedBox(height: 14),
@@ -158,8 +165,16 @@ class AccountScreen extends StatelessWidget {
               crossAxisSpacing: 10,
               childAspectRatio: 0.82,
               children: [
-                _QuickTile(Icons.receipt_long_rounded, context.t('account.orders'), () => needsSignIn(const OrdersScreen())),
-                _QuickTile(Icons.request_quote_rounded, context.t('account.quotes'), () => needsSignIn(const QuotesScreen())),
+                _QuickTile(
+                  Icons.receipt_long_rounded,
+                  context.t('account.orders'),
+                  () => needsSignIn(const OrdersScreen()),
+                ),
+                _QuickTile(
+                  Icons.request_quote_rounded,
+                  context.t('account.quotes'),
+                  () => needsSignIn(const QuotesScreen()),
+                ),
                 _QuickTile(
                   Icons.favorite_rounded,
                   context.t('nav.saved'),
@@ -172,6 +187,26 @@ class AccountScreen extends StatelessWidget {
                   () => needsSignIn(const WalletScreen()),
                 ),
               ],
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+              child: Material(
+                color: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  side: const BorderSide(color: Brand.line),
+                ),
+                child: ListTile(
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                  leading: const Icon(Icons.location_on_rounded, color: Brand.navy),
+                  title: Text(context.t('ab.myAddresses'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text(context.t('ab.myAddressesSub')),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AddressBookScreen())),
+                ),
+              ),
             ),
           ),
           SliverToBoxAdapter(
@@ -235,7 +270,9 @@ class AccountScreen extends StatelessWidget {
           if (signedIn)
             SliverToBoxAdapter(
               child: _Section(
-                children: [_Row(Icons.logout_rounded, context.t('account.logout'), () => app.logout(), color: Brand.sale)],
+                children: [
+                  _Row(Icons.logout_rounded, context.t('account.logout'), () => app.logout(), color: Brand.sale),
+                ],
               ),
             ),
           const SliverToBoxAdapter(child: SizedBox(height: 110)),
@@ -341,7 +378,10 @@ class _Section extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
-              for (var i = 0; i < children.length; i++) ...[if (i > 0) const Divider(indent: 56, height: 1), children[i]],
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0) const Divider(indent: 56, height: 1),
+                children[i],
+              ],
             ],
           ),
         ),
@@ -435,7 +475,8 @@ class _LoginScreenState extends State<LoginScreen> {
           FilledButton(onPressed: _busy ? null : _login, child: Text(context.t('account.login'))),
           const SizedBox(height: 12),
           TextButton(
-            onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const RegisterScreen())),
+            onPressed: () =>
+                Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const RegisterScreen())),
             child: Text(context.t('login.no.account')),
           ),
         ],
@@ -595,7 +636,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     child: OutlinedButton(
                       onPressed: _sending || _wait > 0 ? null : _sendCode,
                       child: Text(
-                        _wait > 0 ? context.tr('otp.resendIn', {'s': '$_wait'}) : context.tr(_sent ? 'otp.resend' : 'otp.send'),
+                        _wait > 0
+                            ? context.tr('otp.resendIn', {'s': '$_wait'})
+                            : context.tr(_sent ? 'otp.resend' : 'otp.send'),
                       ),
                     ),
                   ),
@@ -653,8 +696,9 @@ class _OrdersScreenState extends State<OrdersScreen> with LiveRefresh {
                   final o = orders[i];
                   return Card(
                     child: ListTile(
-                      onTap: () =>
-                          Navigator.of(context).push(MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: o.id))),
+                      onTap: () => Navigator.of(
+                        context,
+                      ).push(MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: o.id))),
                       title: Text('#${o.incrementId}', style: const TextStyle(fontWeight: FontWeight.bold)),
                       subtitle: Text(
                         [
@@ -708,7 +752,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with LiveRefresh 
   }
 
   @override
-  void onLiveRefresh() => swapWhenLoaded<OrderDetail>(this, context.read<AppState>().order(widget.orderId), (f) => _future = f);
+  void onLiveRefresh() =>
+      swapWhenLoaded<OrderDetail>(this, context.read<AppState>().order(widget.orderId), (f) => _future = f);
 
   (Color, Color) _badge(String status) => switch (status) {
     'delivered' => (const Color(0xFFDCFCE7), const Color(0xFF15803D)),
@@ -744,7 +789,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with LiveRefresh 
                       children: [
                         Row(
                           children: [
-                            Text('#${order.incrementId}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                            Text(
+                              '#${order.incrementId}',
+                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                            ),
                             const Spacer(),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -777,7 +825,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with LiveRefresh 
                                     children: [
                                       Text(
                                         step.label,
-                                        style: TextStyle(fontWeight: FontWeight.w600, color: step.done ? null : Brand.grey),
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          color: step.done ? null : Brand.grey,
+                                        ),
                                       ),
                                       if (step.date != null)
                                         Text(step.date!, style: const TextStyle(fontSize: 12, color: Brand.grey)),
@@ -792,18 +843,25 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with LiveRefresh 
                             width: double.infinity,
                             margin: const EdgeInsets.only(top: 4),
                             padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(10)),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(context.t('orderDetail.shipment'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                                Text(
+                                  context.t('orderDetail.shipment'),
+                                  style: const TextStyle(fontWeight: FontWeight.bold),
+                                ),
                                 if (s.carrier != null) Text('${context.t('orderDetail.carrier')}: ${s.carrier}'),
                                 if (s.trackNumber != null)
                                   SelectableText(
                                     '${context.t('orderDetail.tracking')}: ${s.trackNumber}',
                                     style: const TextStyle(fontWeight: FontWeight.w600),
                                   ),
-                                if (s.date != null) Text(s.date!, style: const TextStyle(fontSize: 12, color: Brand.grey)),
+                                if (s.date != null)
+                                  Text(s.date!, style: const TextStyle(fontSize: 12, color: Brand.grey)),
                               ],
                             ),
                           ),
@@ -909,7 +967,10 @@ class _WalletScreenState extends State<WalletScreen> with LiveRefresh {
                             style: const TextStyle(color: Brand.amber, fontSize: 32, fontWeight: FontWeight.w900),
                           ),
                           const SizedBox(height: 4),
-                          Text(context.t('wallet.subtitle'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 12.5)),
+                          Text(
+                            context.t('wallet.subtitle'),
+                            style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 12.5),
+                          ),
                         ],
                       ),
                     ),

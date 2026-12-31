@@ -55,6 +55,14 @@ class DeliveryLocations
     }
 
     /**
+     * Forget the cart's spot and National Address, when the customer switches to another address.
+     */
+    public function forgetForCart(int $cartId): void
+    {
+        Cache::forget($this->key($cartId));
+    }
+
+    /**
      * What the cart holds so far.
      */
     public function forCart(int $cartId): array

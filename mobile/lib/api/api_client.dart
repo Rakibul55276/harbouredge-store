@@ -91,6 +91,16 @@ class ApiClient {
     return _decode(response);
   }
 
+  Future<dynamic> put(String path, [Map<String, dynamic>? body]) async {
+    final response = await _send(() => _http.put(_uri(path), headers: _headers(), body: jsonEncode(body ?? const {})));
+    return _decode(response);
+  }
+
+  Future<dynamic> delete(String path) async {
+    final response = await _send(() => _http.delete(_uri(path), headers: _headers()));
+    return _decode(response);
+  }
+
   Future<http.Response> _send(Future<http.Response> Function() request) async {
     try {
       return await request().timeout(const Duration(seconds: 30));

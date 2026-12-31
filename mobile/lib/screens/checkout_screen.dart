@@ -4,27 +4,13 @@ import 'package:provider/provider.dart';
 
 import '../config.dart';
 import '../l10n/strings.dart';
-import '../api/api_client.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
-import '../widgets/delivery_location.dart';
 import '../theme.dart';
 import '../widgets/bank_details.dart';
 import '../widgets/common.dart';
+import 'address_book.dart';
 import 'cart_screen.dart';
-
-/// Normalises a Saudi mobile number the same way the server does (Arabic digits, spaces, dashes).
-String normalisePhone(String value) {
-  const arabic = '٠١٢٣٤٥٦٧٨٩';
-  final buffer = StringBuffer();
-  for (final ch in value.split('')) {
-    final i = arabic.indexOf(ch);
-    buffer.write(i >= 0 ? '$i' : ch);
-  }
-  return buffer.toString().replaceAll(RegExp(r'[\s\-()]'), '');
-}
-
-final _phonePattern = RegExp(r'^(?:\+?966|0)5\d{8}$');
 
 /// Three steps: address, delivery method, payment method, then the order (or Moyasar payment).
 class CheckoutScreen extends StatefulWidget {
@@ -35,28 +21,10 @@ class CheckoutScreen extends StatefulWidget {
 }
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
-  final _form = GlobalKey<FormState>();
-  final _first = TextEditingController();
-  final _last = TextEditingController();
-  final _email = TextEditingController();
-  final _company = TextEditingController();
-  final _street = TextEditingController();
-  final _city = TextEditingController();
-  final _postcode = TextEditingController();
-  final _phone = TextEditingController();
   final _note = TextEditingController();
-  String? _region;
 
-  /// Rebuilds the region and city fields after GPS fills them in.
-  int _fillTick = 0;
-  final _shortAddress = TextEditingController();
-  final _building = TextEditingController();
-  final _additional = TextEditingController();
-  bool _findingShort = false;
-  List<Map<String, dynamic>> _saved = const [];
-  bool _locating = false;
-  String? _locNote;
-  bool _locError = false;
+  late Future<List<SavedAddress>> _addresses;
+  SavedAddress? _chosen;
 
   int _step = 0;
   bool _busy = false;
@@ -72,99 +40,32 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   @override
   void initState() {
     super.initState();
-    final customer = context.read<AppState>().customer;
-    if (customer != null) {
-      _first.text = customer.firstName;
-      _last.text = customer.lastName;
-      _email.text = customer.email;
-      _phone.text = customer.phone ?? '';
-    }
-    context.read<AppState>().savedLocations().then((list) {
-      if (mounted) setState(() => _saved = list);
-    });
+    _addresses = _loadAddresses();
   }
 
-  void _fillAddress(Map<String, dynamic> place, {String? street}) {
+  Future<List<SavedAddress>> _loadAddresses() async {
+    final list = await context.read<AppState>().addresses();
+    if (mounted) {
+      setState(() {
+        final keep = _chosen == null ? null : list.where((a) => a.id == _chosen!.id).firstOrNull;
+        _chosen = keep ?? list.where((a) => a.isDefault).firstOrNull ?? list.firstOrNull;
+      });
+    }
+    return list;
+  }
+
+  Future<void> _addOrEdit(List<SavedAddress> list, [SavedAddress? address]) async {
+    final taken = list.map((a) => a.label).toSet();
+    final saved = await editAddress(
+      context,
+      address: address,
+      suggestedLabel: taken.contains('home') ? (taken.contains('office') ? 'other' : 'office') : 'home',
+    );
+    if (saved == null || !mounted) return;
     setState(() {
-      final line = street ?? [place['street'], place['district']].where((v) => v != null && '$v'.isNotEmpty).join(', ');
-      if (line.isNotEmpty) _street.text = line;
-      if (saudiRegions.any((r) => r.code == place['state'])) _region = place['state'] as String;
-      if ('${place['city'] ?? ''}'.isNotEmpty) _city.text = '${place['city']}';
-      if ('${place['postcode'] ?? ''}'.isNotEmpty) _postcode.text = '${place['postcode']}';
-      _fillTick++;
+      _chosen = saved;
+      _addresses = _loadAddresses();
     });
-  }
-
-  void _showLocNote(String message, {bool error = false}) {
-    if (!mounted) return;
-    setState(() {
-      _locError = error;
-      _locNote = message;
-    });
-  }
-
-  Future<void> _saveNational() => context
-      .read<AppState>()
-      .saveNationalAddress(
-        shortAddress: _shortAddress.text.trim(),
-        building: _building.text.trim(),
-        additional: _additional.text.trim(),
-      )
-      .catchError((_) {});
-
-  Future<void> _findShort() async {
-    final app = context.read<AppState>();
-    final short = _shortAddress.text.replaceAll(RegExp(r'\s+'), '').toUpperCase();
-    if (!RegExp(r'^[A-Z]{4}\d{4}$').hasMatch(short)) {
-      _showLocNote(context.tr('na.bad'), error: true);
-      return;
-    }
-    _shortAddress.text = short;
-    setState(() => _findingShort = true);
-    try {
-      final found = await app.lookUpShortAddress(short);
-      if (found.isEmpty) {
-        await _saveNational();
-        _showLocNote(context.tr('na.saved'));
-        return;
-      }
-      if ('${found['building_number'] ?? ''}'.isNotEmpty) _building.text = '${found['building_number']}';
-      if ('${found['additional_number'] ?? ''}'.isNotEmpty) _additional.text = '${found['additional_number']}';
-      await _saveNational();
-      Map<String, dynamic> region = const {};
-      final lat = (found['lat'] as num?)?.toDouble();
-      final lng = (found['lng'] as num?)?.toDouble();
-      if (lat != null && lng != null) {
-        await app.saveDeliverySpot(lat, lng).catchError((_) {});
-        region = await app.reverseGeocode(lat, lng).catchError((_) => <String, dynamic>{});
-      }
-      final buildingStreet = [found['building_number'], found['street']].where((v) => v != null && '$v'.isNotEmpty).join(' ');
-      _fillAddress({
-        ...found,
-        'state': region['state'],
-      }, street: [buildingStreet, found['district']].where((v) => v != null && '$v'.isNotEmpty).join(', '));
-      _showLocNote(context.tr('na.found'));
-    } on ApiException catch (e) {
-      _showLocNote(e.message, error: true);
-    } catch (_) {
-      _showLocNote(context.tr('na.notFound'), error: true);
-    } finally {
-      if (mounted) setState(() => _findingShort = false);
-    }
-  }
-
-  Future<void> _useSaved(Map<String, dynamic> saved) async {
-    final app = context.read<AppState>();
-    _shortAddress.text = '${saved['short_address'] ?? ''}';
-    _building.text = '${saved['building_number'] ?? ''}';
-    _additional.text = '${saved['additional_number'] ?? ''}';
-    _fillAddress(saved, street: '${saved['street'] ?? ''}');
-    _showLocNote(context.tr('na.savedUsed'));
-    await _saveNational();
-    final lat = (saved['lat'] as num?)?.toDouble();
-    final lng = (saved['lng'] as num?)?.toDouble();
-    if (lat != null && lng != null)
-      await app.saveDeliverySpot(lat, lng, confirmed: saved['confirmed'] == true).catchError((_) {});
   }
 
   Future<void> _run(Future<void> Function() action) async {
@@ -178,59 +79,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
   }
 
-  Future<void> _useLocation() async {
-    final app = context.read<AppState>();
-    setState(() {
-      _locating = true;
-      _locNote = null;
-    });
-    try {
-      final spot = await pickDeliverySpot(context);
-      if (spot == null || !mounted) return;
-      await app.saveDeliverySpot(spot.lat, spot.lng, accuracy: spot.accuracy, confirmed: spot.confirmed).catchError((_) {});
-      final place = await app.reverseGeocode(spot.lat, spot.lng);
-      if (!mounted) return;
-      _fillAddress(place);
-      _showLocNote(
-        spot.confirmed ? context.tr('loc.saved') : context.tr('loc.savedGps', {'m': '${(spot.accuracy ?? 0).round()}'}),
-      );
-    } on LocationProblem catch (e) {
-      _locationFailed(context.tr(e.key));
-    } on ApiException catch (e) {
-      _locationFailed(e.message);
-    } catch (_) {
-      _locationFailed(context.tr('loc.failed'));
-    } finally {
-      if (mounted) setState(() => _locating = false);
-    }
-  }
-
-  void _locationFailed(String message) {
-    if (!mounted) return;
-    setState(() {
-      _locError = true;
-      _locNote = message;
-    });
-  }
-
-  Future<void> _saveAddress() async {
-    if (!_form.currentState!.validate()) return;
+  Future<void> _deliverHere() async {
+    final address = _chosen;
+    if (address == null) return;
     final app = context.read<AppState>();
     await _run(() async {
-      if ([_shortAddress, _building, _additional].any((c) => c.text.trim().isNotEmpty)) await _saveNational();
-      await app.saveAddress({
-        'billingFirstName': _first.text.trim(),
-        'billingLastName': _last.text.trim(),
-        'billingEmail': _email.text.trim(),
-        'billingCompanyName': _company.text.trim(),
-        'billingAddress': _street.text.trim(),
-        'billingCountry': 'SA',
-        'billingState': _region,
-        'billingCity': _city.text.trim(),
-        'billingPostcode': _postcode.text.trim(),
-        'billingPhoneNumber': normalisePhone(_phone.text),
-        'useForShipping': true,
-      });
+      await app.deliverTo(address);
       _shipping = await app.shippingOptions();
       _shippingMethod = _shipping.isNotEmpty ? _shipping.first.method : null;
       setState(() => _step = 1);
@@ -293,12 +147,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     await showBankDetailsSheet(context, _bank);
   }
 
-  String? _required(String? v) => (v == null || v.trim().isEmpty) ? context.tr('checkout.required') : null;
-
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final region = saudiRegions.where((r) => r.code == _region).firstOrNull;
     return Scaffold(
       appBar: AppBar(title: Text(context.t('checkout.title'))),
       body: AbsorbPointer(
@@ -311,178 +162,64 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             Step(
               title: Text(context.t('checkout.address')),
               isActive: _step >= 0,
-              content: Form(
-                key: _form,
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(child: _field(_first, 'checkout.first', validator: _required)),
-                        const SizedBox(width: 8),
-                        Expanded(child: _field(_last, 'checkout.last', validator: _required)),
-                      ],
-                    ),
-                    _field(
-                      _email,
-                      'checkout.email',
-                      keyboard: TextInputType.emailAddress,
-                      validator: (v) {
-                        if (_required(v) != null) return _required(v);
-                        return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v!.trim())
-                            ? null
-                            : context.tr('checkout.bad.email');
-                      },
-                    ),
-                    _field(_company, 'checkout.company'),
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFF8E6),
-                        border: Border.all(color: Brand.amber),
-                        borderRadius: BorderRadius.circular(12),
+              content: FutureBuilder<List<SavedAddress>>(
+                future: _addresses,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState != ConnectionState.done) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 24),
+                      child: Center(child: CircularProgressIndicator()),
+                    );
+                  }
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: TextButton(
+                        onPressed: () => setState(() => _addresses = _loadAddresses()),
+                        child: Text(context.t('ab.retry')),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          FilledButton.icon(
-                            style: FilledButton.styleFrom(backgroundColor: Brand.navy),
-                            onPressed: _locating ? null : _useLocation,
-                            icon: _locating
-                                ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                  )
-                                : const Icon(Icons.my_location_rounded),
-                            label: Text(context.t(_locating ? 'loc.locating' : 'loc.use')),
-                          ),
-                          if (_saved.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            Text(context.t('na.savedTitle'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                            const SizedBox(height: 4),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: [
-                                for (final saved in _saved)
-                                  ActionChip(
-                                    avatar: const Icon(Icons.place_rounded, size: 18, color: Brand.navy),
-                                    label: Text('${saved['label'] ?? ''}', overflow: TextOverflow.ellipsis),
-                                    onPressed: () => _useSaved(saved),
-                                  ),
-                              ],
-                            ),
-                          ],
-                          if (_locNote != null)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 6),
-                              child: Text(
-                                _locNote!,
-                                style: TextStyle(fontSize: 13, color: _locError ? Brand.sale : Colors.green.shade800),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    _field(_street, 'checkout.street', validator: _required),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Text(context.t('na.title'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                      ),
-                    ),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: TextFormField(
-                              controller: _shortAddress,
-                              textCapitalization: TextCapitalization.characters,
-                              maxLength: 8,
-                              decoration: InputDecoration(
-                                labelText: context.t('na.short'),
-                                hintText: 'RRRD2929',
-                                counterText: '',
-                              ),
-                              onFieldSubmitted: (_) => _findShort(),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
+                    );
+                  }
+                  final list = snapshot.data ?? const <SavedAddress>[];
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (list.isEmpty)
                         Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: OutlinedButton(onPressed: _findingShort ? null : _findShort, child: Text(context.t('na.find'))),
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Text(context.t('ab.first'), style: const TextStyle(color: Brand.grey)),
+                        )
+                      else
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Text(context.t('ab.choose'), style: const TextStyle(fontWeight: FontWeight.w600)),
                         ),
-                      ],
-                    ),
-                    Row(
-                      children: [
-                        Expanded(child: _field(_building, 'na.building', keyboard: TextInputType.number)),
-                        const SizedBox(width: 8),
-                        Expanded(child: _field(_additional, 'na.additional', keyboard: TextInputType.number)),
-                      ],
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: DropdownButtonFormField<String>(
-                        key: ValueKey('region-$_fillTick'),
-                        initialValue: _region,
-                        isExpanded: true,
-                        decoration: InputDecoration(labelText: context.t('checkout.region')),
-                        items: saudiRegions
-                            .map((r) => DropdownMenuItem(value: r.code, child: Text(r.label(app.locale))))
-                            .toList(),
-                        onChanged: (v) => setState(() => _region = v),
-                        validator: _required,
-                      ),
-                    ),
-                    Autocomplete<String>(
-                      key: ValueKey('city-$_fillTick'),
-                      optionsBuilder: (value) =>
-                          (region?.cities ?? const <String>[]).where((c) => c.toLowerCase().contains(value.text.toLowerCase())),
-                      onSelected: (v) => _city.text = v,
-                      fieldViewBuilder: (context, controller, focus, onSubmit) {
-                        if (controller.text != _city.text && _city.text.isNotEmpty && controller.text.isEmpty) {
-                          controller.text = _city.text;
-                        }
-                        return Padding(
+                      for (final address in list)
+                        Padding(
                           padding: const EdgeInsets.only(bottom: 10),
-                          child: TextFormField(
-                            controller: controller,
-                            focusNode: focus,
-                            decoration: InputDecoration(labelText: context.t('checkout.city')),
-                            onChanged: (v) => _city.text = v,
-                            validator: _required,
+                          child: AddressCard(
+                            address: address,
+                            selected: _chosen?.id == address.id,
+                            onTap: () => setState(() => _chosen = address),
+                            onEdit: () => _addOrEdit(list, address),
                           ),
-                        );
-                      },
-                    ),
-                    _field(
-                      _postcode,
-                      'checkout.postcode',
-                      keyboard: TextInputType.number,
-                      validator: (v) {
-                        if (_required(v) != null) return _required(v);
-                        return RegExp(r'^\d{5}$').hasMatch(normalisePhone(v!)) ? null : context.tr('checkout.bad.postcode');
-                      },
-                    ),
-                    _field(
-                      _phone,
-                      'checkout.phone',
-                      keyboard: TextInputType.phone,
-                      validator: (v) {
-                        if (_required(v) != null) return _required(v);
-                        return _phonePattern.hasMatch(normalisePhone(v!)) ? null : context.tr('checkout.bad.phone');
-                      },
-                    ),
-                    const SizedBox(height: 6),
-                    FilledButton(onPressed: _busy ? null : _saveAddress, child: Text(context.t('checkout.continue'))),
-                  ],
-                ),
+                        ),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          side: const BorderSide(color: Brand.navy),
+                        ),
+                        onPressed: list.length >= 20 ? null : () => _addOrEdit(list),
+                        icon: const Icon(Icons.add_location_alt_rounded),
+                        label: Text(context.t('ab.add')),
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton(
+                        onPressed: _busy || _chosen == null ? null : _deliverHere,
+                        child: Text(context.t('ab.deliverHere')),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
             Step(
@@ -531,7 +268,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               value: p.method,
                               enabled: !(p.method == 'wallet' && _walletShort),
                               secondary: p.method == 'wallet'
-                                  ? Icon(Icons.account_balance_wallet_rounded, color: _walletShort ? Brand.grey : Brand.navy)
+                                  ? Icon(
+                                      Icons.account_balance_wallet_rounded,
+                                      color: _walletShort ? Brand.grey : Brand.navy,
+                                    )
                                   : null,
                               title: Text(p.title, style: const TextStyle(fontWeight: FontWeight.w600)),
                               subtitle: p.description.isEmpty
@@ -595,17 +335,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       ),
     );
   }
-
-  Widget _field(TextEditingController c, String label, {TextInputType? keyboard, String? Function(String?)? validator}) =>
-      Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: TextFormField(
-          controller: c,
-          keyboardType: keyboard,
-          decoration: InputDecoration(labelText: context.t(label)),
-          validator: validator,
-        ),
-      );
 }
 
 /// Card, mada, STC Pay and Apple Pay through Moyasar's SDK; the store confirms the payment server-side.
@@ -634,7 +363,12 @@ class _MoyasarPaymentScreenState extends State<MoyasarPaymentScreen> {
       metadata: Map<String, dynamic>.from(s['metadata'] as Map),
       creditCard: CreditCardConfig(saveCard: false, manual: false),
       applePay: methods.contains('applepay') && AppConfig.applePayMerchantId.isNotEmpty
-          ? ApplePayConfig(merchantId: AppConfig.applePayMerchantId, label: 'HarbourEdge', manual: false, saveCard: false)
+          ? ApplePayConfig(
+              merchantId: AppConfig.applePayMerchantId,
+              label: 'HarbourEdge',
+              manual: false,
+              saveCard: false,
+            )
           : null,
     );
   }
@@ -646,9 +380,10 @@ class _MoyasarPaymentScreenState extends State<MoyasarPaymentScreen> {
       try {
         final orderId = await context.read<AppState>().confirmMoyasar(result.id);
         if (!mounted) return;
-        Navigator.of(
-          context,
-        ).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => OrderSuccessScreen(orderId: orderId)), (route) => route.isFirst);
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => OrderSuccessScreen(orderId: orderId)),
+          (route) => route.isFirst,
+        );
       } catch (e) {
         if (!mounted) return;
         setState(() => _confirming = false);
@@ -669,7 +404,11 @@ class _MoyasarPaymentScreenState extends State<MoyasarPaymentScreen> {
           ? Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                children: [const CircularProgressIndicator(), const SizedBox(height: 16), Text(context.t('pay.verifying'))],
+                children: [
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 16),
+                  Text(context.t('pay.verifying')),
+                ],
               ),
             )
           : ListView(

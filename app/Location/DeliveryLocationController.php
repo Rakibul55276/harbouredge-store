@@ -96,7 +96,8 @@ class DeliveryLocationController
     }
 
     /**
-     * Validate and store the spot and/or National Address against a cart. Spots must be in Saudi Arabia.
+     * Validate and store the spot and/or National Address against a cart, first clearing what it held when
+     * asked to replace it. Spots must be in Saudi Arabia.
      */
     protected function save(Request $request, ?int $cartId): JsonResponse
     {
@@ -108,10 +109,15 @@ class DeliveryLocationController
             'short_address' => ['nullable', 'string', 'max:20'],
             'building_number' => ['nullable', 'string', 'max:10'],
             'additional_number' => ['nullable', 'string', 'max:10'],
+            'replace' => ['nullable', 'boolean'],
         ]);
 
         if (! $cartId) {
             return response()->json(['message' => trans('shop::app.harbouredge.order-note.no-cart')], 404);
+        }
+
+        if (! empty($data['replace'])) {
+            $this->deliveryLocations->forgetForCart($cartId);
         }
 
         $saved = [];

@@ -517,6 +517,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
                       onPressed: _findingShort ? null : _findShort,
                       child: Text(context.t('na.find')),
                     ),

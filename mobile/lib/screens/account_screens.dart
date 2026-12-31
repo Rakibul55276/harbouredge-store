@@ -634,6 +634,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
                       onPressed: _sending || _wait > 0 ? null : _sendCode,
                       child: Text(
                         _wait > 0

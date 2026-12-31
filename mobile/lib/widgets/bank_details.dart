@@ -126,6 +126,7 @@ class _Row extends StatelessWidget {
               backgroundColor: Brand.navy,
               foregroundColor: Brand.amber,
               visualDensity: VisualDensity.compact,
+              minimumSize: const Size(0, 40),
               padding: const EdgeInsets.symmetric(horizontal: 16),
             ),
             onPressed: () async {
